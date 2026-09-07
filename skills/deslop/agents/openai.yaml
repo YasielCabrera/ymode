@@ -1,0 +1,4 @@
+interface:
+  display_name: "/deslop"
+  short_description: "Cut AI tells from any writing without flattening the writer's voice."
+  default_prompt: "Use $deslop on this draft. Keep my voice."

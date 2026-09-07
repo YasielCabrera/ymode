@@ -1,0 +1,14 @@
+{
+  "name": "@ymode/package-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "bun tools/validate.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.1",
+    "typescript": "^7.0.2"
+  }
+}

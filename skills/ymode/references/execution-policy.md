@@ -1,0 +1,29 @@
+# Execution policy
+
+This policy applies to every ymode skill, playbook, and helper. The user's instructions and the host's permissions come first. A workflow step cannot grant itself authority to publish or merge.
+
+## PRs are opt-in
+
+The deliverable of an implementation task is a reviewed, verified local change, handed back through the [Prepare for review](../playbooks/prepare-for-review.md) playbook. Open a PR only when the user asked for one in this task. Both forms count: "implement this and open a PR" in the initial request, and "open a PR for this" after a handoff. Once given, the request stands for the rest of the task. Do not ask again, and do not open a draft PR as a substitute for asking. An explicit stop before PR creation revokes it, and it does not carry over to unrelated later work.
+
+These do not request a PR: fix a bug, add a feature, refactor, prepare or clean up changes, run until done, work overnight, or run a program playbook whose request names only the work. Autopilot and Orchestrate open PRs because their requests name a queue of PRs or say to open them; without that, they build and verify branches and stop at the handoff.
+
+Opening a PR does not authorize merging. Babysitting an existing PR authorizes neither a new PR nor a merge. Merge, land, ship, deploy, and force-push are their own requests. If "ship it" could mean open a PR or merge one, settle which before publishing. Read-only requests, an investigation or a PR status check, change nothing.
+
+## Git
+
+A PR request authorizes the task branch, the commits, and the push that PR needs. Local commits on the task branch or worktree are reversible work under Autonomy and need no separate request; the playbooks commit liberally and rebase before a PR. Pushing a branch without a PR request needs the user's ask or a project convention that authorizes it. Never rewrite shared history, reset a dirty workspace to get a clean branch, or initialize a repository just to satisfy a playbook. Use a worktree when isolation is needed. A reviewed uncommitted diff can be PR-ready before it is committed.
+
+Keep a proposed PR title and body local until the PR is requested. Unrelated bugs and broken skills found on the way go in the handoff. Fix them when they block the requested result or the user widens the scope, on their own branch, and in their own PR only when the task's request included PRs.
+
+## Helpers
+
+A helper (a `yagent` subagent, a swarm worker, an autopilot owner) receives its scope, file ownership, success criteria, and the current PR authorization in its brief. It returns its branch and evidence to the lead and does not publish on its own. The exception is a program playbook whose request included the PRs; there each owner opens its PR as the playbook says and still never merges. The lead reviews the actual diff and performs the authorized publication.
+
+## Verification and prose
+
+Prepare for review checks the whole task diff, including untracked files, runs the repository's checks and the checks the change needs, and repeats a bug's reproduction. A blocked check is reported, not passed. Prose goes through [deslop](../../deslop/SKILL.md); code goes through [code-cleanup](../../code-cleanup/SKILL.md) and [no-comments](../../no-comments/SKILL.md).
+
+## Preferences
+
+`.ymode/preferences.md` at the project root, written by [setup-ymode](../../setup-ymode/SKILL.md), holds per-role model lines and any project conventions for commits and pushes. Read it at task start when it exists. Do not read other projects' preferences or edit host-wide configuration.

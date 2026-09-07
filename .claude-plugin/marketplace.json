@@ -1,0 +1,16 @@
+{
+  "name": "ymode",
+  "owner": {
+    "name": "Yasiel Cabrera"
+  },
+  "metadata": {
+    "description": "Local marketplace for the ymode plugin: managed engineering workflows for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "ymode",
+      "source": "./",
+      "description": "Managed engineering workflows. Deliver reviewed, verified changes and create PRs only on request."
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+# Validation
+
+Validation record for the ymode package. Checks last run on 2026-09-06 against the package at the repository root.
+
+The package was renamed from `y-mode` to `ymode` on 2026-09-07. The live client install checks below ran before that rename, so they keep the plugin id they actually used. Re-running the installer against live clients under `ymode@ymode` is outstanding.
+
+## Reproduce
+
+Run from the package root. The first three commands need Bun, and the typecheck needs `bun install --frozen-lockfile` in the package root.
+
+```sh
+bun tools/validate.ts
+bun test
+bun run typecheck
+claude plugin validate . --strict
+claude plugin validate .claude-plugin/plugin.json --strict
+```
+
+With `.claude-plugin/marketplace.json` present, `claude plugin validate .` checks the marketplace manifest, so the plugin manifest is validated by path. The installer tests run `install.sh` against fake `claude` and `codex` commands and skip the `shellcheck` case when it is not installed. To run the same checks on Linux, mount the package read-only into a container that has bash, Bun, git, and shellcheck (`oven/bun:1-debian` or `oven/bun:1-alpine` plus those packages), copy it to a writable directory, and run `bun test` there.
+
+The TypeScript helper tests run from `skills/ymode/scripts` after `bun install --frozen-lockfile`:
+
+```sh
+bun test orch watch-pr
+bun run typecheck
+```
+
+Codex ships its validators as scripts inside its bundled `plugin-creator` and `skill-creator` skills. Build a plugin into an empty location and validate it there:
+
+```sh
+bun tools/build-codex.ts --output /tmp/ymode-build/ymode
+python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py /tmp/ymode-build/ymode
+python3 ~/.codex/skills/.system/skill-creator/scripts/quick_validate.py skills/ymode
+```
+
+Running the Codex plugin validator on the source package fails on one finding: the deslop skill's `disable-model-invocation: true` field. That is expected. The field belongs to the deslop skill, and the Codex build works around it.
+
+## Results
+
+| Check | Result |
+| --- | --- |
+| Package metadata (`tools/validate.ts`) | 52 skill manifests and three client manifests valid; plugin versions match |
+| Local Markdown links (`tools/validate-links.ts`) | Every link in `skills/` resolves inside the tree; no prose tells the reader to open a path outside it |
+| Tool and installer tests (`bun test`) | macOS: 23 passed, 1 skipped (`shellcheck` not installed). `oven/bun` 1.4.2 containers with shellcheck 0.10.0: Debian 24 passed; Alpine 3.22 23 passed, 1 skipped (the stale-cache case, its busybox `diff` has no `-x`) |
+| Installer script lint | `shellcheck --shell=bash install.sh` reports nothing (shellcheck 0.10.0) |
+| TypeScript helper tests | 65 passed, 220 assertions |
+| TypeScript typecheck | Package tools and tests, and the helper scripts, pass with strict settings; the tools also pass `erasableSyntaxOnly`, so Node.js can run them without a build step |
+| Claude plugin manifest | `claude plugin validate .claude-plugin/plugin.json --strict` passed |
+| Claude marketplace manifest | `claude plugin validate . --strict` passed; `tools/validate.ts` confirms one `ymode` entry at `./` |
+| Installer against live clients | On 2026-09-06 `install.sh --harness claude cursor codex --yes` registered and installed `y-mode@y-mode` in Claude Code 2.1.261, Cursor 3.19.7, and Codex 0.153.4 on macOS 26.6; Codex's plugin validator passed on the built plugin. A re-run the same day found Cursor already linked, rebuilt and reinstalled the Codex plugin through the staging directory, and warned that Claude Code's cached copy of 0.1.2 differed from the checkout in 55 files, which `claude plugin update` confirmed it does not refresh at an unchanged version |
+| Codex plugin (built) | Codex plugin validator passed |
+| Codex skill (`skills/ymode`) | Codex skill validator passed |
+| Attribution | pstack credited in the README; the root LICENSE carries every copyright notice; no license files inside `skills/` |
+
+## What the checks cover
+
+**Metadata.** Every `SKILL.md` has YAML frontmatter with a `name` that matches its directory and a non-empty `description` under 1024 characters. Only the Agent Skills fields are allowed, plus `disable-model-invocation` for the deslop skill. The three client manifests share one name and one version.
+
+**Deslop packaging.** The Codex build moves the deslop skill, its two references, its README, and its Codex display metadata unchanged under `references/original/` and adds an entry point; a rebuild from a built package produces identical files.
+
+**Links and prose paths.** Every relative Markdown link inside `skills/` resolves to a file inside the tree, without passing through a symlink that leaves it. Prose that tells the reader to open a path is checked against directories that a skills-only install does not ship, such as `agents/`.
+
+**Installation.** Tests create temporary Cursor, Claude Code, and Codex project directories, install into them, read installed files through the links, and reinstall to confirm the second run changes nothing. They confirm that a dry run creates nothing, that existing conflicting skills and broken user links are preserved, and that installation works through macOS symlinked temporary directories and paths with spaces. One run creates 156 links across the three client directories.
+
+**Installer script.** `install.sh` runs in an isolated home with fake `claude` and `codex` commands that record their arguments and answer like the real CLIs. The tests check the exact command sequence for a first install and for a re-run (marketplace and plugin update), the Codex marketplace manifest and cachebuster version, that a dry run calls no command and creates no file, that project installs produce the same links as `tools/install.ts` and that a conflict in the last destination creates nothing anywhere, that uninstall removes only the installer's own link, marketplace, and build directory, that a dangling Cursor link is replaced while a foreign one is kept, that leftover skill links are removed before a plugin install only with `--yes`, that a missing TypeScript runtime or a missing CLI falls back to skill links, that a re-run at an unchanged version warns when Claude Code's cached copy differs from the checkout and stays quiet when it matches, that uninstall leaves a pre-existing empty user skills directory in place, that bad flags and a missing terminal exit with status 2, and that the script runs under `/bin/bash` (3.2 on macOS). The fake `bin/` holds only wrapper scripts, never links to real interpreters; the Codex build runs under the bun that runs the tests, and the runtime-missing case installs failing `bun` and `node` shims. The installed-plugin check reads the whole `claude plugin list --json` output before matching: with `pipefail`, a `grep -q` that quit at the first match let SIGPIPE on the writer report an installed plugin as absent in 113 of 400 runs under CPU load, which made the re-run tests flaky.
+
+**Packaging.** Tests confirm that the Codex build copies the README and LICENSE byte for byte, adds no license files inside `skills/`, preserves every deslop byte, leaves `.DS_Store` files behind, writes a requested `--version` into the built manifest only, refuses to overwrite an existing output directory, and refuses to build inside the source package. The installer builds into a staging directory and swaps it in only after the build and the version stamp succeed, so a failed rebuild leaves the installed Codex plugin usable.
+
+**Helper scripts.** The PR watcher tests cover unknown or blocked mergeability, missing approval, a stale base, and review threads beyond the first 100, using fake GitHub responses. No live PR is created or changed. The worktree audit test runs the shell script against a local repository with two worktrees whose paths contain spaces, checks that the untracked-scratch row buckets as `review` and the tracked-edit row as `hold-wip`, and confirms the untracked file and the commit history survive. It runs with an empty `HOME`, so no real transcripts are scanned.
+
+**Skill parity with pstack.** On 2026-09-06 every skill body, playbook, principle, and agent definition was regenerated from the local pstack v0.14.8 checkout (cursor/plugins at 93b00b8) by a scripted copy with ordered substitutions, then diffed against the originals file by file. The remaining differences are the intended ones: host-neutral operation names in place of Cursor tool names, `.ymode/preferences.md` and `inherit-parent` in place of Cursor model slugs, `deslop` for unslop and `code-cleanup` for the cursor-team-kit code deslop, the platform note and Models sections, and the Prepare for review step that replaces the unconditional Opening a PR step. A token sweep over `skills/` finds no Cursor-only names outside the platform guide's mapping table and the deslop files. The helper scripts under `skills/ymode/scripts/` were diffed the same way: the PR watcher and orchestrate store differ from pstack only by tested fixes (review-thread pagination, merge-readiness blockers, `gt` output parsing, table-cell escaping) plus a bun guard in `bootstrap.ts`, and `check-plan.mjs` differs only in the two constants that name the swarm model and the program markers. The Cursor manifest now declares `skills` and `agents` as pstack's does.
+
+## Workflow trial and review
+
+On 2026-09-05 an agent used the ymode entry point in an isolated Node project to fix a cart total that ignored quantity. It showed the failing behavior before the fix, passed four tests after, reviewed the diff, and returned uncommitted changes. The final diff and unchanged commit count were inspected.
+
+A separate review traced six requests through the instructions: a bug fix, an implementation with a PR request, a later PR request, a status-only PR check, overnight queue work, and a session without delegation. It produced fixes to the audit-trail fallback, the old planning reference, watcher readiness, review pagination, and the worktree audit.
+
+## Limits
+
+The package has not been exercised end to end in live Cursor or Claude Code sessions. Manifest validation, the tested install layouts, and the live installer run show that clients accept and register the package; they do not prove task behavior. Claude Code's `claude plugin details y-mode@y-mode` listed the 52 skills and two agents from the cached install before the rename. The workflow trial used an agent given explicit skill paths, so it does not show how each client's skill picker behaves. Cursor keeps no inspectable registry for local plugins, so the symlink install is verified only against the documented location; [cursor/plugins#35](https://github.com/cursor/plugins/issues/35) reports Cursor versions that do not load symlinked local plugins, where a copy into `~/.cursor/plugins/local` works, and this was not checked. Whether the Cursor `agent` CLI loads plugins from `~/.cursor/plugins/local` is undocumented and was not checked. The installer's Windows path (Git Bash, real symlinks through `MSYS=winsymlinks:nativestrict`) has not been run; the Codex marketplace root is normalised through `cd` and `pwd -P` before comparison so a Windows-style path printed by `codex` does not trigger re-registration on every run.
+
+Claude Code copies the whole package into its cache, including `skills/ymode/scripts/node_modules` when present (37 of 43 MB here). The helper scripts reinstall their dependencies on demand, so the copy is unnecessary but harmless.
+
+No live GitHub PR was created, monitored, or merged. OpenCode, Gemini CLI, and Prime Agent are reached through the portable Agent Skills path and have not been verified. The optional coordination store keeps a Graphite-specific frontier command that default workflows do not call.
+
+The PR boundary is an instruction policy enforced by the agent and the host's permissions. The package installs no hook that technically blocks publication commands.

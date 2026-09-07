@@ -1,0 +1,3 @@
+[test]
+# Only the package tests live here; the helper-script tests run from skills/ymode/scripts.
+root = "tests"

@@ -1,0 +1,9 @@
+{
+  "name": "ymode",
+  "version": "0.1.2",
+  "description": "Managed engineering workflows. Deliver reviewed, verified changes and create PRs only on request.",
+  "author": {
+    "name": "Yasiel Cabrera"
+  },
+  "license": "MIT"
+}
