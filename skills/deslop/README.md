@@ -16,7 +16,7 @@ deslop does not trigger on its own in Cursor or Claude Code. It runs when you ty
 
 ```
 deslop/
-├── SKILL.md                  # the whole everyday path: stance, process, output, 39 patterns, surfaces
+├── SKILL.md                  # the whole everyday path: stance, process, output, 41 patterns, surfaces
 ├── references/
 │   ├── catalog.md            # full variant and word lists; read for drafts over a page
 │   └── examples.md           # before and after pairs and a sample What changed

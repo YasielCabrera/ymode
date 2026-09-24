@@ -5,7 +5,7 @@
 
 Ymode is a set of Agent Skills for Cursor, Claude Code, and Codex. It implements a requested change, reviews and verifies it, and hands the result back. It creates a PR only when you ask for one.
 
-The package has 52 skills: the `ymode` entry point, 30 supporting skills, and 21 engineering principles. The skill bodies are pstack v0.14.8 with Cursor-only tool names replaced by host-neutral operations. The [platform guide](skills/ymode/references/platforms.md) maps those operations to each host, and the [execution policy](skills/ymode/references/execution-policy.md) keeps PR creation opt-in.
+The package has 54 skills: the `ymode` entry point, 30 supporting skills, and 23 engineering principles. The skill bodies are pstack v0.15.5 with Cursor-only tool names replaced by host-neutral operations. The [platform guide](skills/ymode/references/platforms.md) maps those operations to each host, and the [execution policy](skills/ymode/references/execution-policy.md) keeps PR creation opt-in.
 
 ## Requirements
 
@@ -51,7 +51,7 @@ Type `/ymode` in Cursor or Claude Code, or `$ymode` in Codex, then describe the 
 | Understanding and recall | `how`, `why`, `teach`, `bro`, `recall`, `reflect`, `show-me-your-work` |
 | Pull requests and Git | `babysit`, `fix-ci`, `fix-merge-conflicts`, `get-pr-comments`, `make-pr-easy-to-review`, `what-did-i-get-done` |
 | Code and prose cleanup | `code-cleanup`, `deslop`, `no-comments`, `technical-writing` |
-| Principles | 21 `principle-*` skills, read by `ymode` when a rule affects the current decision |
+| Principles | 23 `principle-*` skills, read by `ymode` when a rule affects the current decision |
 
 Run `setup-ymode` to record model choices, delegation limits, or Git conventions in `.ymode/preferences.md`. The defaults need no file.
 
@@ -73,6 +73,6 @@ bun run typecheck
 
 ## Attribution and license
 
-Ymode adapts [pstack](https://github.com/cursor/plugins/tree/93b00b8/pstack) by Lauren Tan, released under the [MIT license](https://github.com/cursor/plugins/blob/93b00b8/pstack/LICENSE). The workflows, principles, playbooks, agents, and helper scripts come from pstack v0.14.8, unchanged apart from the substitutions above. Ymode adds the local review handoff, the execution policy, the platform guide, and the installation and packaging tools.
+Ymode adapts [pstack](https://github.com/cursor/plugins/tree/12d587d/pstack) by Lauren Tan, released under the [MIT license](https://github.com/cursor/plugins/blob/12d587d/pstack/LICENSE). The workflows, principles, playbooks, agents, and helper scripts come from pstack v0.15.5, unchanged apart from the substitutions above. Ymode adds the local review handoff, the execution policy, the platform guide, and the installation and packaging tools.
 
 The root [LICENSE](LICENSE) is MIT and consolidates the copyright notices for the package and the MIT-licensed material it includes. Keep this README and the LICENSE with the package when redistributing it or substantial portions of its skills.

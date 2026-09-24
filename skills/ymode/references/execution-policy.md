@@ -18,7 +18,7 @@ Keep a proposed PR title and body local until the PR is requested. Unrelated bug
 
 ## Helpers
 
-A helper (a `yagent` subagent, a swarm worker, an autopilot owner) receives its scope, file ownership, success criteria, and the current PR authorization in its brief. It returns its branch and evidence to the lead and does not publish on its own. The exception is a program playbook whose request included the PRs; there each owner opens its PR as the playbook says and still never merges. The lead reviews the actual diff and performs the authorized publication.
+A helper (a `yagent` subagent, a swarm worker, an autopilot owner) receives its scope, file ownership, success criteria, and the current PR authorization in its brief. It returns its branch and evidence to the lead and does not publish on its own. The exception is a program playbook whose request included the PRs. There each owner opens its PR as the playbook says and may publish a rebase of its own branch with `git push --force-with-lease`, never on a shared branch. An owner never merges, unless it is an Autopilot-full owner and the request explicitly asked for the queue to be merged. Then it merges only after the root's clean verdict, per step 5 of [Autopilot-full](../playbooks/autopilot-full.md). The lead reviews the actual diff and performs the authorized publication.
 
 ## Verification and prose
 

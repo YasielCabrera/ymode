@@ -53,6 +53,8 @@ Full variant and word lists. Read for a user draft longer than a page. SKILL.md 
 | Weak verb phrase | made a decision, has the ability to, conduct an analysis, provide assistance | decided, can, analyze, help. |
 | Synonym cycling | agent / assistant / tool / system; protagonist / main character / central figure | One word, repeated. |
 | Promotional language | nestled, vibrant, breathtaking, groundbreaking, renowned, stunning, must-visit, world-class, best-in-class, state-of-the-art, this is huge, we're excited to announce, a host of improvements | Neutral description. |
+| Mannered prose | aphorisms ("wire it or delete it"), rhetorical fragments, personified code ("the plan holds it"), figurative verbs ("rides along", "stands on", "a dial worth turning"), stock framing phrases | The literal phrase: "a parameter worth varying". |
+| Over-compression | dropped articles, verbless fragments, symbol-speak, arrows, unexplained abbreviations: "Parser rejects bad date → exit 2, no write" | Whole sentences: "The parser rejects a bad date, exits with code 2, and writes nothing." |
 
 ### AI vocabulary
 

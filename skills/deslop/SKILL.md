@@ -80,6 +80,8 @@ Decide who wrote the text before editing a word.
 37. **Title case headings** (strict; preserve keeps the writer's consistent choice), **decorative emoji**, **curly quotes**. Sentence case; remove; straighten.
 38. **Bullets for prose, a header over two sentences, TL;DR on something short, a table for two facts.** Prose; drop the header; lead with the point; a sentence.
 39. **Chatbot artifacts.** "Great question", "You're absolutely right", "Certainly", "Let me break this down", "Found the smoking gun", "I apologize for the confusion", "Happy coding". Delete; respond directly.
+40. **Mannered prose.** Aphorisms ("wire it or delete it"), rhetorical fragments for effect, personified code ("the plan holds it"), figurative verbs ("rides along", "stands on"), stock framing phrases. "A dial worth turning" becomes "a parameter worth varying". The literal phrase; 25 covers the metaphor nouns.
+41. **Over-compression.** Dropped articles, verbless fragments, symbol-speak, arrows, and abbreviations the reader must decode. "Parser rejects bad date → exit 2, no write" becomes "The parser rejects a bad date, exits with code 2, and writes nothing." Whole sentences with articles and verbs; spell out arrows and abbreviations.
 
 ## Surfaces
 

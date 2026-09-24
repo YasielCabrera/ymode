@@ -5,25 +5,25 @@ description: Configure which models ymode uses per role. Detects the models the 
 
 # Setup ymode
 
-Write `.ymode/preferences.md` at the project root, a per-role file that sets ymode's model per role. The skills read it at task start and fall back to their inline default, `inherit-parent`, when a line is absent, so this is an override layer, not a requirement. Cursor, Claude Code, and Codex read the same file; there is no host-specific include directive.
+Write `.ymode/preferences.md` at the project root, a per-role file that sets ymode's model per role. The skills read it at task start and fall back to their inline default, `inherit-parent`, when a line is absent. Cursor, Claude Code, and Codex read the same file. There is no host-specific include directive.
 
 ## Steps
 
 ### 1. Detect available models
 
-Enumerate the model slugs you can pass to a subagent through the host's agent tool in this session; that is the dependable source. If the host also exposes a models list (a settings screen, a CLI flag, `~/.codex/config.toml`), prefer it for completeness. If you cannot detect any, ask the user to paste the slugs they have access to. Never write a real slug you have not confirmed is available on this host; a slug from another host does not resolve here. The aliases `inherit-parent` and `auto` are always valid even though they are not detected slugs.
+Enumerate the model slugs you can pass to a subagent through the host's agent tool in this session. That is the dependable source. If the host also exposes a models list (a settings screen, a CLI flag, `~/.codex/config.toml`), prefer it for completeness. If you cannot detect any, ask the user to paste the slugs they have access to. Never write a real slug you have not confirmed is available on this host. A slug from another host does not resolve here. The aliases `inherit-parent` and `auto` are always valid even though they are not detected slugs.
 
 ### 2. Load current state
 
-The default role-to-model mapping is the shape shown in step 5 below. If `.ymode/preferences.md` already exists, read it and treat its values as the current choices. Otherwise start from those defaults.
+The default role-to-model mapping is the shape shown in step 5 below. If `.ymode/preferences.md` already exists, read it and treat its values as the current choices. Otherwise start from those defaults. A line whose role is not in step 5, such as `how critics`, is from a retired role. Drop it.
 
 ### 3. Map and confirm
 
-Show every role with its current model, marking any real slug not in the detected set as needing a choice. Ask whether to accept as-is or change specific roles, offering the detected models plus `inherit-parent` and `auto` (both mean: this role runs on the parent chat model, which is how users on an automatic model selection stay on it) as the options. Prefer the host's structured question tool over free text. For panel roles (how critics, arena runners, architect runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena selects one value from it whose model family differs from the parent's when possible. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm. Panels get their signal from model diversity, so when the host exposes several models, spread each panel across them.
+Show every role with its current model, marking any real slug not in the detected set as needing a choice. Also list each line step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models plus `inherit-parent` and `auto` (both mean: this role runs on the parent chat model, which is how users on an automatic model selection stay on it) as the options. Prefer the host's structured question tool over free text. For panel roles (arena runners, architect runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena selects one value from it whose model family differs from the parent's when possible. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm. Panels get their signal from model diversity, so when the host exposes several models, spread each panel across them.
 
 ### 4. Validate
 
-Every real slug written must be in the detected set; `inherit-parent` and `auto` always pass. If a chosen real slug is not available, stop and ask again. A preferences file pointing at a model the user cannot use breaks every delegation that reads it.
+Every real slug written must be in the detected set. `inherit-parent` and `auto` always pass. If a chosen real slug is not available, stop and ask again.
 
 ### 5. Write the preferences file
 
@@ -45,7 +45,6 @@ judgment and prose: inherit-parent
 hardest tasks: inherit-parent
 how explorer: inherit-parent
 how explainer: inherit-parent
-how critics: inherit-parent, inherit-parent, inherit-parent
 why investigators: inherit-parent
 why synthesizer: inherit-parent
 reflect tooling: inherit-parent

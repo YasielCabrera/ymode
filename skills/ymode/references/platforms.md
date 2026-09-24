@@ -36,7 +36,7 @@ When the host exposes no agent tool, run the skill's steps sequentially in the l
 
 ## Models
 
-Every role starts at `inherit-parent`, the active session's model, and `.ymode/preferences.md` at the project root overrides roles per project (see `/setup-ymode`). Model slugs belong to one host; a Cursor slug does not resolve on Claude Code or Codex, so never copy another host's defaults into the file. Panels (`arena`, `architect`, `interrogate`, `how` critics, `reflect`) get their signal from model diversity: spread them across the distinct models the host exposes, and when only one is reachable, vary reasoning effort where the host allows it and say in the output that diversity was reduced.
+Every role starts at `inherit-parent`, the active session's model, and `.ymode/preferences.md` at the project root overrides roles per project (see `/setup-ymode`). Model slugs belong to one host; a Cursor slug does not resolve on Claude Code or Codex, so never copy another host's defaults into the file. Panels (`arena`, `architect`, `interrogate`, `reflect`) get their signal from model diversity: spread them across the distinct models the host exposes, and when only one is reachable, vary reasoning effort where the host allows it and say in the output that diversity was reduced.
 
 ## Verification drivers
 
