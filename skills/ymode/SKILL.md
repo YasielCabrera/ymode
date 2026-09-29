@@ -1,6 +1,6 @@
 ---
 name: ymode
-description: Yasiel's agent style for concise, detailed responses, deliberate subagents, deslopped prose, simple code, and verified work. Use for ymode, /ymode, or requests to work in this style. Ends with reviewed, verified local changes; opens a PR only when the user asked for one.
+description: Yasiel's agent style for concise, detailed responses, deliberate subagents, deslopped prose, simple code, and verified work. Use for ymode, /ymode, or requests to work in this style. Leaves reviewed, verified changes uncommitted by default; commits or opens a PR only on request.
 ---
 
 # Ymode
@@ -11,7 +11,7 @@ These skills name operations, not one host's tools: the agent tool that spawns s
 
 ## Execution policy
 
-The deliverable is a reviewed, verified local change handed back through `playbooks/prepare-for-review.md`. Open a PR only when the user asked for one in this task, in the initial request ("implement this and open a PR") or later ("open a PR for this"). That request carries the branch, commits, and push the PR needs; do not ask again. A request to fix, build, refactor, run until done, or work overnight is not a PR request. Merging, deploying, and force-pushing shared history stay separate requests. [`references/execution-policy.md`](references/execution-policy.md) has the full rule and the Git conventions; every playbook and helper follows it, and a helper never publishes on its own.
+The deliverable is a reviewed, verified, uncommitted local change handed back through `playbooks/prepare-for-review.md`. Open a PR only when the user asked for one in this task, in the initial request ("implement this and open a PR") or later ("open a PR for this"). That request carries the branch, commits, and push the PR needs; do not ask again. A request to fix, build, refactor, run until done, or work overnight is not a PR request. Merging, deploying, and force-pushing shared history stay separate requests. Read [`references/execution-policy.md`](references/execution-policy.md) at task start. It governs Git authorization in every routed skill, principle, playbook, and helper, including steps that say to commit or checkpoint. Those steps apply only when the policy authorizes them. A helper never publishes on its own.
 
 ## Non-negotiables
 
@@ -85,7 +85,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Always pause** for irreversible writes: force-push to shared branches, deploys, data deletion, customer messages.
 
-**PRs are opt-in.** Opening a PR, pushing a branch, or merging follows the execution policy: the user asked for it in this task, or a project convention authorizes it. Local commits on the task branch or worktree are reversible work and proceed.
+**Commits and PRs are opt-in.** Leave changes uncommitted unless the user explicitly asks to commit them or create a PR for this task. A commit request alone does not authorize a push or PR. Autonomy and project conventions do not override the execution policy.
 
 **Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going.
 

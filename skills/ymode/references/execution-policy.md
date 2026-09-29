@@ -1,6 +1,6 @@
 # Execution policy
 
-This policy applies to every ymode skill, playbook, and helper. The user's instructions and the host's permissions come first. A workflow step cannot grant itself authority to publish or merge.
+This policy applies to every ymode skill, playbook, and helper. The user's instructions and the host's permissions come first. This policy takes precedence over Git steps in those workflows. A workflow step cannot grant itself authority to commit, publish, or merge.
 
 ## PRs are opt-in
 
@@ -12,13 +12,17 @@ Opening a PR does not authorize merging. Babysitting an existing PR authorizes n
 
 ## Git
 
-A PR request authorizes the task branch, the commits, and the push that PR needs. Local commits on the task branch or worktree are reversible work under Autonomy and need no separate request; the playbooks commit liberally and rebase before a PR. Pushing a branch without a PR request needs the user's ask or a project convention that authorizes it. Never rewrite shared history, reset a dirty workspace to get a clean branch, or initialize a repository just to satisfy a playbook. Use a worktree when isolation is needed. A reviewed uncommitted diff can be PR-ready before it is committed.
+Leave changes uncommitted by default. Commit only when the user explicitly asks to commit the changes or create a PR in this task. A commit request authorizes local commits only. A PR request authorizes the task branch, the commits, and the push that PR needs. Authorization lasts for this task unless revoked. An explicit no-commit instruction takes precedence. Approval to implement, autonomy, project conventions, and an existing PR do not authorize commits.
+
+Workflow instructions to create or rewrite commits, including checkpoint commits, require that authorization even when phrased as mandatory. Without it, preserve edits and new files on disk and use patches or file copies for checkpoints and handoffs, including helpers. Complete local verification and stop at the handoff when further progress requires unauthorized Git actions.
+
+Pushing a branch without a PR request needs the user's ask or a project convention that authorizes it. Never rewrite shared history, reset a dirty workspace to get a clean branch, or initialize a repository just to satisfy a playbook. Use a worktree when isolation is needed. A reviewed uncommitted diff can be PR-ready before it is committed.
 
 Keep a proposed PR title and body local until the PR is requested. Unrelated bugs and broken skills found on the way go in the handoff. Fix them when they block the requested result or the user widens the scope, on their own branch, and in their own PR only when the task's request included PRs.
 
 ## Helpers
 
-A helper (a `yagent` subagent, a swarm worker, an autopilot owner) receives its scope, file ownership, success criteria, and the current PR authorization in its brief. It returns its branch and evidence to the lead and does not publish on its own. The exception is a program playbook whose request included the PRs. There each owner opens its PR as the playbook says and may publish a rebase of its own branch with `git push --force-with-lease`, never on a shared branch. An owner never merges, unless it is an Autopilot-full owner and the request explicitly asked for the queue to be merged. Then it merges only after the root's clean verdict, per step 5 of [Autopilot-full](../playbooks/autopilot-full.md). The lead reviews the actual diff and performs the authorized publication.
+A helper (a `yagent` subagent, a swarm worker, an autopilot owner) receives its scope, file ownership, success criteria, and the current commit and PR authorization in its brief. Missing authorization means no commits or PR. It returns its worktree path, changed files including untracked files, and evidence to the lead and does not publish on its own. The exception is a program playbook whose request included the PRs. There each owner opens its PR as the playbook says and may publish a rebase of its own branch with `git push --force-with-lease`, never on a shared branch. An owner never merges, unless it is an Autopilot-full owner and the request explicitly asked for the queue to be merged. Then it merges only after the root's clean verdict, per step 5 of [Autopilot-full](../playbooks/autopilot-full.md). The lead reviews the actual diff and performs the authorized publication.
 
 ## Verification and prose
 
