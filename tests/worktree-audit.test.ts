@@ -17,11 +17,11 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 function audit(repo: string, home: string) {
-  const result = spawnSync("bash", [SCRIPT, repo], {
+  const result = spawnSync("bash", [SCRIPT, "-b", "trunk", repo], {
     env: { ...process.env, HOME: home, GH_TOKEN: "", GH_HOST: "invalid.example" },
     encoding: "utf8",
   });
-  const [header = [], ...rows] = result.stdout.split("\n").filter(Boolean).map((line) => line.split("\t"));
+  const [header = [], ...rows] = result.stdout.split("\n").filter((line) => line && !line.startsWith("#")).map((line) => line.split("\t"));
   return { result, rows: rows.map((row) => Object.fromEntries(header.map((key, index) => [key, row[index]]))) };
 }
 
@@ -48,10 +48,11 @@ it("local inventory preserves spaces and holds uncommitted work", () => {
     const byPath = new Map(rows.map((row) => [realpathSync(row.WORKTREE), row]));
     expect(byPath.has(realpathSync(repo))).toBe(false);
     const scratchRow = byPath.get(realpathSync(scratchWorktree));
-    expect(scratchRow?.DIRTY).toBe("scratch:1");
+    expect(scratchRow?.DIRTY).toBe("untracked:1");
     expect(scratchRow?.REMOTE).toBe("no-remote");
     expect(scratchRow?.PR).toBe("-");
-    expect(scratchRow?.BUCKET).toBe("review");
+    expect(scratchRow?.ANCESTOR).toBe("YES");
+    expect(scratchRow?.BUCKET).toBe("hold-untracked");
     const wipRow = byPath.get(realpathSync(wipWorktree));
     expect(wipRow?.DIRTY).toBe("wip:1");
     expect(wipRow?.BUCKET).toBe("hold-wip");

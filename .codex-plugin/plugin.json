@@ -1,7 +1,7 @@
 {
   "name": "ymode",
-  "version": "0.2.1",
-  "description": "Managed engineering workflows. Deliver reviewed, verified changes and create PRs only on request.",
+  "version": "0.3.0",
+  "description": "Managed engineering workflows. Leave verified changes uncommitted; commits and PRs require an explicit request.",
   "author": {
     "name": "Yasiel Cabrera"
   },
@@ -9,8 +9,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Ymode",
-    "shortDescription": "Verified changes, PRs on request.",
-    "longDescription": "Managed engineering workflows with selective delegation and explicit PR creation.",
+    "shortDescription": "Verified changes, commits and PRs on request.",
+    "longDescription": "Managed engineering workflows with selective delegation and explicit commit and PR authorization.",
     "developerName": "Yasiel Cabrera",
     "category": "Productivity",
     "capabilities": [],

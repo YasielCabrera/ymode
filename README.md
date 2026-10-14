@@ -3,9 +3,9 @@
 > [!WARNING]
 > Ymode is my adaptation of pstack to my own workflow. The skills, defaults, and PR policy follow how I work. If you want the original, install the [pstack Cursor plugin](https://github.com/cursor/plugins/tree/main/pstack).
 
-Ymode is a set of Agent Skills for Cursor, Claude Code, and Codex. It implements a requested change, reviews and verifies it, and hands the result back. It creates a PR only when you ask for one.
+Ymode is a set of Agent Skills for Cursor, Claude Code, and Codex. It implements a requested change, reviews and verifies it, and hands the result back uncommitted. It commits or creates a PR only when you explicitly ask for that action.
 
-The package has 54 skills: the `ymode` entry point, 30 supporting skills, and 23 engineering principles. The skill bodies are pstack v0.15.5 with Cursor-only tool names replaced by host-neutral operations. The [platform guide](skills/ymode/references/platforms.md) maps those operations to each host, and the [execution policy](skills/ymode/references/execution-policy.md) keeps PR creation opt-in.
+The package has 61 skills: the `ymode` entry point, 36 supporting skills, and 24 engineering principles. The workflows adapt pstack v0.15.24 through host-neutral operations. The [platform guide](skills/ymode/references/platforms.md) maps those operations to each host, and the [execution policy](skills/ymode/references/execution-policy.md) keeps commits and PRs opt-in. The local `deslop` skill remains independent of upstream `unslop`.
 
 ## Requirements
 
@@ -45,13 +45,13 @@ Type `/ymode` in Cursor or Claude Code, or `$ymode` in Codex, then describe the 
 
 | Group | Skills |
 | --- | --- |
-| Entry point and setup | `ymode`, `setup-ymode`, `figure-it-out`, `automate-me` |
+| Entry point and setup | `ymode`, `ymode-help`, `setup-ymode`, `figure-it-out`, `automate-me`, `sharpen`, `in-your-own-words` |
 | Design and parallel work | `architect`, `arena`, `swarm`, `typescript-best-practices` |
-| Review and verification | `interrogate`, `blast-radius`, `tdd`, `thermo-nuclear-code-quality-review`, `create-verification-skill`, `maintain-verification-skill` |
-| Understanding and recall | `how`, `why`, `teach`, `bro`, `recall`, `reflect`, `show-me-your-work` |
+| Review and verification | `interrogate`, `blast-radius`, `tdd`, `thermo-nuclear-code-quality-review`, `create-verification-skill`, `maintain-verification-skill`, `benchmark-checklist`, `correct` |
+| Understanding and recall | `how`, `why`, `teach`, `bro`, `recall`, `ketchup`, `reflect`, `show-me-your-work` |
 | Pull requests and Git | `babysit`, `fix-ci`, `fix-merge-conflicts`, `get-pr-comments`, `make-pr-easy-to-review`, `what-did-i-get-done` |
 | Code and prose cleanup | `code-cleanup`, `deslop`, `no-comments`, `technical-writing` |
-| Principles | 23 `principle-*` skills, read by `ymode` when a rule affects the current decision |
+| Principles | 24 `principle-*` skills, including `principle-explain-the-number`, read when a rule affects the current decision |
 
 Run `setup-ymode` to record model choices, delegation limits, or Git conventions in `.ymode/preferences.md`. The defaults need no file.
 
@@ -69,10 +69,27 @@ bun test
 bun run typecheck
 ```
 
+The helper scripts have a separate suite and typecheck:
+
+```sh
+cd skills/ymode/scripts
+bun install --frozen-lockfile
+bun run test
+bun run typecheck
+```
+
+For an upstream refresh, use Python 3.9 or newer and Git to prepare mapped base, current, incoming, and merged snapshots outside both repositories:
+
+```sh
+python3 tools/port-pstack.py --upstream /path/to/cursor-plugins --local . --output /tmp/ymode-port --base <previous-upstream-sha> --target <new-upstream-sha>
+```
+
+The tool requires explicit upstream revisions, excludes `unslop`, and writes only the output directory. It inventories additions and conflicts without applying them. `--local-ref` selects the local commit and defaults to `HEAD`. Repeating the same inputs is safe; different inputs require a new output directory. Resolve conflicts and review clean merges before copying selected files into this package. Preserve local authorization, deslop, platform adapters, regression fixes, and local-only files. The next refresh starts from upstream `1e5c90a4b6f249917bd21fe361b3a2a7deb741b8`; replaying this port uses upstream base `12d587dfb20741cafc376c42c696c5f6e2a64487` and local base `a3022323c833376f2a2618ce85dba430fcdc2b66`.
+
 [VALIDATION.md](VALIDATION.md) records the checks performed on this package and their limits.
 
 ## Attribution and license
 
-Ymode adapts [pstack](https://github.com/cursor/plugins/tree/12d587d/pstack) by Lauren Tan, released under the [MIT license](https://github.com/cursor/plugins/blob/12d587d/pstack/LICENSE). The workflows, principles, playbooks, agents, and helper scripts come from pstack v0.15.5, unchanged apart from the substitutions above. Ymode adds the local review handoff, the execution policy, the platform guide, and the installation and packaging tools.
+Ymode adapts [pstack v0.15.24](https://github.com/cursor/plugins/tree/1e5c90a4b6f249917bd21fe361b3a2a7deb741b8/pstack) by Lauren Tan, released under the [MIT license](https://github.com/cursor/plugins/blob/1e5c90a4b6f249917bd21fe361b3a2a7deb741b8/pstack/LICENSE). Its workflows, principles, playbooks, agents, and helper scripts retain ymode's host adapters and local fixes. Ymode adds deslop, the local review handoff, the execution policy, the platform guide, and the installation and packaging tools. Upstream metadata for explicit invocation is adapted to this package's supported frontmatter; command descriptions and workflow routing retain that intent, while host discovery controls can differ.
 
 The root [LICENSE](LICENSE) is MIT and consolidates the copyright notices for the package and the MIT-licensed material it includes. Keep this README and the LICENSE with the package when redistributing it or substantial portions of its skills.

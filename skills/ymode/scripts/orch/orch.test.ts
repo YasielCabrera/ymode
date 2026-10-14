@@ -16,6 +16,7 @@ import {
   UserError,
   openStore,
   parseVerdict,
+  type Forge,
   type OpenStoreOptions,
   type Store,
 } from "./store.ts";
@@ -76,6 +77,7 @@ async function makeGitStack(directory: string): Promise<{
   readonly mergedSha: string;
   readonly closedSha: string;
   readonly openSha: string;
+  readonly draftSha: string;
 }> {
   const repo = join(directory, "repo");
   await mkdir(repo);
@@ -86,73 +88,130 @@ async function makeGitStack(directory: string): Promise<{
   git({ repo, args: ["add", "."] });
   git({ repo, args: ["commit", "-m", "main"] });
 
-  const branches = ["stack/merged", "stack/closed", "stack/open"];
+  const branches = [
+    "stack/merged",
+    "stack/closed",
+    "stack/open",
+    "stack/draft",
+  ];
   for (const [index, branch] of branches.entries()) {
     git({ repo, args: ["checkout", "-b", branch] });
     await writeFile(join(repo, `stack-${index}.txt`), `${branch}\n`);
     git({ repo, args: ["add", "."] });
     git({ repo, args: ["commit", "-m", branch] });
   }
+  git({ repo, args: ["checkout", "stack/open"] });
 
   return {
     repo,
     mergedSha: git({ repo, args: ["rev-parse", "stack/merged"] }),
     closedSha: git({ repo, args: ["rev-parse", "stack/closed"] }),
     openSha: git({ repo, args: ["rev-parse", "stack/open"] }),
+    draftSha: git({ repo, args: ["rev-parse", "stack/draft"] }),
   };
 }
 
-async function withFakeGt<T>({
+type FixtureState = "open" | "draft" | "merged" | "closed";
+
+const FORGE_FIXTURES: Readonly<
+  Record<
+    Forge,
+    {
+      readonly fields: string;
+      readonly row: (pr: {
+        number: number;
+        state: FixtureState;
+        head: string;
+        base: string;
+      }) => Record<string, unknown>;
+    }
+  >
+> = {
+  gh: {
+    fields: "number,state,headRefName,baseRefName",
+    row: ({ number, state, head, base }) => ({
+      number,
+      state: state === "draft" ? "OPEN" : state.toUpperCase(),
+      headRefName: head,
+      baseRefName: base,
+    }),
+  },
+  origin: {
+    fields: "number,status,headRef,baseRef",
+    row: ({ number, state, head, base }) => ({
+      number,
+      status: state,
+      headRef: head,
+      baseRef: base,
+    }),
+  },
+};
+
+function forgeRows(
+  forge: Forge,
+  prs: readonly {
+    number: number;
+    state: FixtureState;
+    head: string;
+    base: string;
+  }[]
+): string {
+  return JSON.stringify(prs.map((pr) => FORGE_FIXTURES[forge].row(pr)));
+}
+
+async function withFakeForge<T>({
   directory,
+  forge,
   operation,
-  output,
+  currentRows,
+  outputs = {},
 }: {
   directory: string;
-  operation: (outputPath: string) => Promise<T>;
-  output: string;
+  forge: Forge;
+  operation: () => Promise<T>;
+  currentRows?: string;
+  outputs?: Readonly<Record<string, string>>;
 }): Promise<T> {
   const bin = join(directory, "bin");
-  const outputPath = join(directory, "gt-output.txt");
-  await mkdir(bin);
-  await writeFile(outputPath, output);
-  const gt = join(bin, "gt");
-  await writeFile(
-    gt,
-    `#!/usr/bin/env bash
-set -euo pipefail
-if [ "$(pwd -P)" != "${realpathSync(join(directory, "repo"))}" ]; then
-  printf 'gt ran outside the fixture repo: %s\\n' "$(pwd -P)" >&2
-  exit 2
-fi
-case "$*" in
-  "--no-interactive log short --stack --reverse")
-    cat "${outputPath}"
-    ;;
-  "--no-interactive info stack/merged")
-    printf 'stack/merged\\nPR #10 (Merged) merged change\\n'
-    ;;
-  "--no-interactive info stack/closed")
-    printf 'stack/closed\\nPR #13 (Closed) closed change\\n'
-    ;;
-  "--no-interactive info stack/open")
-    printf 'stack/open\\nPR #11 (Needs approvals) open change\\n'
-    ;;
-  "--no-interactive info stack/paren")
-    printf 'stack/paren\\nPR #14 (Needs approvals (2)) tricky change\\n'
-    ;;
-  *)
-    printf 'unexpected gt arguments: %s\\n' "$*" >&2
-    exit 2
-    ;;
-esac
-`
-  );
-  await chmod(gt, 0o755);
+  await mkdir(bin, { recursive: true });
+  const { fields } = FORGE_FIXTURES[forge];
+  const responses = {
+    "--head stack/open": currentRows ?? forgeRows(forge, [
+      { number: 11, state: "open", head: "stack/open", base: "stack/closed" },
+    ]),
+    "--head stack/closed": forgeRows(forge, [
+      { number: 13, state: "closed", head: "stack/closed", base: "stack/merged" },
+    ]),
+    "--head stack/merged": forgeRows(forge, [
+      { number: 10, state: "merged", head: "stack/merged", base: "main" },
+    ]),
+    "--base stack/open": forgeRows(forge, [
+      { number: 14, state: "draft", head: "stack/draft", base: "stack/open" },
+      { number: 15, state: "closed", head: "stack/abandoned", base: "stack/open" },
+    ]),
+    "--base stack/draft": "[]",
+    ...outputs,
+  };
+  const fake = join(bin, forge);
+  await writeFile(fake, `#!/usr/bin/env bun
+const args = process.argv.slice(2);
+const responses = ${JSON.stringify(responses)};
+if (process.cwd() !== ${JSON.stringify(realpathSync(join(directory, "repo")))}) {
+  throw new Error("forge ran outside the fixture repo");
+}
+if (args.length !== 10 || args[0] !== "pr" || args[1] !== "list" ||
+    args[4] !== "--state" || args[5] !== "all" || args[6] !== "--limit" || args[7] !== "1000" ||
+    args[8] !== "--json" || args[9] !== ${JSON.stringify(fields)}) throw new Error("unexpected forge arguments");
+const response = responses[args[2] + " " + args[3]];
+if (response === undefined) throw new Error("unexpected branch query");
+process.stdout.write(response + "\\n");
+`);
+  await chmod(fake, 0o755);
 
   const originalPath = process.env.PATH;
   process.env.PATH = `${bin}:${originalPath ?? ""}`;
   try {
-    return await operation(outputPath);
+    return await operation();
   } finally {
     if (originalPath === undefined) {
       delete process.env.PATH;
@@ -285,7 +344,7 @@ describe("Store", () => {
       sha: "abc123",
       verdict: "unit-test-verified",
       evidence: "reports/verify.md",
-      verifier: "sol",
+      verifier: "opus",
     });
     expect(await store.ledger.check({ pr: 184530, sha: "abc123" })).toEqual(
       recorded
@@ -409,123 +468,205 @@ describe("Store", () => {
     ]);
   });
 
-  it("resolves the ordered Graphite frontier and validates an optional pin", async () => {
-    const { directory, store } = await initializedStore();
-    const stack = await makeGitStack(directory);
-    const output = `◯ main
-◯ stack/merged
-◯ stack/closed
-◉ stack/open (current)
-`;
+  for (const forge of ["gh", "origin"] as const) {
+    it(`resolves the ordered frontier from the ${forge} base chain and validates an optional pin`, async () => {
+      const { directory, store } = await initializedStore();
+      const stack = await makeGitStack(directory);
+      const forgeParams = forge === "gh" ? {} : { forge };
 
-    await withFakeGt({
-      directory,
-      output,
-      operation: async () => {
-        expect(await store.frontier.set({ repo: stack.repo })).toEqual({
-          generation: 1,
-          prs: [
-            {
-              pr: 10,
-              branches: "stack/merged",
-              sha: stack.mergedSha,
-              state: "MERGED",
-            },
-            {
-              pr: 13,
-              branches: "stack/closed",
-              sha: stack.closedSha,
-              state: "CLOSED",
-            },
-            {
-              pr: 11,
-              branches: "stack/open",
-              sha: stack.openSha,
-              state: "OPEN",
-            },
-          ],
-          lowestUnmerged: 11,
-        });
-        expect(
-          (
-            await store.frontier.set({
+      await withFakeForge({
+        directory,
+        forge,
+        operation: async () => {
+          expect(
+            await store.frontier.set({ repo: stack.repo, ...forgeParams })
+          ).toEqual({
+            generation: 1,
+            prs: [
+              {
+                pr: 10,
+                branches: "stack/merged",
+                sha: stack.mergedSha,
+                state: "MERGED",
+              },
+              {
+                pr: 13,
+                branches: "stack/closed",
+                sha: stack.closedSha,
+                state: "CLOSED",
+              },
+              {
+                pr: 11,
+                branches: "stack/open",
+                sha: stack.openSha,
+                state: "OPEN",
+              },
+              {
+                pr: 14,
+                branches: "stack/draft",
+                sha: stack.draftSha,
+                state: "OPEN",
+              },
+            ],
+            lowestUnmerged: 11,
+          });
+          expect(
+            (
+              await store.frontier.set({
+                repo: stack.repo,
+                ...forgeParams,
+                prs: [10, 13, 11, 14],
+              })
+            ).generation
+          ).toBe(2);
+          expect((await store.frontier.show()).generation).toBe(2);
+          await expect(
+            store.frontier.set({
               repo: stack.repo,
-              prs: [10, 13, 11],
+              ...forgeParams,
+              prs: [10, 11, 12],
             })
-          ).generation
-        ).toBe(2);
-        expect((await store.frontier.show()).generation).toBe(2);
-        await expect(
-          store.frontier.set({
-            repo: stack.repo,
-            prs: [10, 11, 12],
-          })
-        ).rejects.toThrow(
-          "frontier pin mismatch: missing from gt: 12; extra in gt: 13"
-        );
-        await expect(
-          store.frontier.set({
-            repo: stack.repo,
-            prs: [13, 10, 11],
-          })
-        ).rejects.toThrow(
-          "frontier pin mismatch: order differs: expected 13,10,11; gt 10,13,11"
-        );
-        await expect(
-          store.frontier.set({
-            repo: stack.repo,
-            prs: [10, 10],
-          })
-        ).rejects.toThrow("--prs must not contain duplicates");
-      },
+          ).rejects.toThrow(
+            "frontier pin mismatch: missing from resolved chain: 12; extra in resolved chain: 13,14"
+          );
+          await expect(
+            store.frontier.set({
+              repo: stack.repo,
+              ...forgeParams,
+              prs: [13, 10, 11, 14],
+            })
+          ).rejects.toThrow(
+            "frontier pin mismatch: order differs: expected 13,10,11,14; resolved 10,13,11,14"
+          );
+          await expect(
+            store.frontier.set({
+              repo: stack.repo,
+              ...forgeParams,
+              prs: [10, 10],
+            })
+          ).rejects.toThrow("--prs must not contain duplicates");
+        },
+      });
     });
-  });
 
-  it("rejects unparseable Graphite output loudly", async () => {
+    it(`rejects unparseable ${forge} output loudly`, async () => {
+      const { directory, store } = await initializedStore();
+      const stack = await makeGitStack(directory);
+
+      await withFakeForge({
+        directory,
+        forge,
+        currentRows: "this line is not forge output",
+        operation: async () => {
+          await expect(
+            store.frontier.set({ repo: stack.repo, forge })
+          ).rejects.toThrow(
+            `${forge} pr list --head stack/open output is not valid JSON`
+          );
+        },
+      });
+    });
+  }
+
+  it("names the missing pull request when a chain branch has none", async () => {
     const { directory, store } = await initializedStore();
     const stack = await makeGitStack(directory);
 
-    await withFakeGt({
+    await withFakeForge({
       directory,
-      output: "◯ main\nthis line is not Graphite output\n",
+      forge: "gh",
+      currentRows: "[]",
       operation: async () => {
-        await expect(
-          store.frontier.set({ repo: stack.repo })
-        ).rejects.toThrow(
-          'gt log short output has an unparseable line 2: "this line is not Graphite output"'
-        );
-      },
-    });
-  });
-
-  it("rejects a parenthesized gt PR status instead of treating it as open", async () => {
-    const { directory, store } = await initializedStore();
-    const stack = await makeGitStack(directory);
-
-    await withFakeGt({
-      directory,
-      output: "◯ main\n◉ stack/paren\n",
-      operation: async () => {
-        await expect(
-          store.frontier.set({ repo: stack.repo })
-        ).rejects.toThrow(
-          "gt info output has an invalid PR row for branch stack/paren"
+        await expect(store.frontier.set({ repo: stack.repo })).rejects.toThrow(
+          "branch stack/open has no pull request; resolve the frontier only for an explicitly authorized published-PR workflow, otherwise return the local handoff"
         );
       },
     });
   });
 
-  it("rejects a leading-dash branch name in gt log output", async () => {
+  for (const forge of ["gh", "origin"] as const) {
+    it(`rejects an unknown ${forge} PR state without treating it as open`, async () => {
+      const { directory, store } = await initializedStore();
+      const stack = await makeGitStack(directory);
+      const row = FORGE_FIXTURES[forge].row({
+        number: 11, state: "open", head: "stack/open", base: "main",
+      });
+      row[forge === "gh" ? "state" : "status"] = "Needs approvals (2)";
+      await withFakeForge({
+        directory, forge, currentRows: JSON.stringify([row]),
+        operation: async () => {
+          await expect(store.frontier.set({ repo: stack.repo, forge }))
+            .rejects.toThrow("output has an invalid PR row");
+          expect((await store.frontier.show()).generation).toBe(0);
+        },
+      });
+    });
+
+    it(`rejects a leading-dash ${forge} branch before passing it to git`, async () => {
+      const { directory, store } = await initializedStore();
+      const stack = await makeGitStack(directory);
+      await withFakeForge({
+        directory, forge,
+        currentRows: forgeRows(forge, [{
+          number: 11, state: "open", head: "--upload-pack=/tmp/pwn", base: "main",
+        }]),
+        operation: async () => {
+          await expect(store.frontier.set({ repo: stack.repo, forge }))
+            .rejects.toThrow("output has an invalid PR row");
+        },
+      });
+    });
+  }
+
+  for (const forge of ["gh", "origin"] as const) {
+    it(`rejects ambiguous and looping ${forge} chains without replacing the frontier`, async () => {
+      const { directory, store } = await initializedStore();
+      const stack = await makeGitStack(directory);
+      const current = { number: 11, state: "open", head: "stack/open", base: "stack/closed" } satisfies Parameters<typeof forgeRows>[1][number];
+      const cases: readonly (Pick<Parameters<typeof withFakeForge>[0], "currentRows" | "outputs"> & { message: string })[] = [
+        { currentRows: forgeRows(forge, [current, { ...current, number: 99 }]), message: "multiple pull requests" },
+        { currentRows: forgeRows(forge, Array.from({ length: 1000 }, () => current)), message: "frontier coverage is incomplete" },
+        { currentRows: forgeRows(forge, [{ ...current, base: "stack/open" }]), message: "base chain loops" },
+        { currentRows: forgeRows(forge, [{ ...current, head: "unrelated" }]), message: "invalid PR row" },
+        { outputs: { "--head stack/closed": "[]" }, message: "branch stack/closed has no pull request" },
+        { outputs: { "--base stack/open": forgeRows(forge, [
+          { number: 14, state: "draft", head: "stack/draft", base: "stack/open" },
+          { number: 15, state: "open", head: "stack/other", base: "stack/open" },
+        ]) }, message: "stack is not linear" },
+        { outputs: { "--base stack/draft": forgeRows(forge, [
+          { ...current, base: "stack/draft" },
+        ]) }, message: "base chain loops" },
+        { outputs: { "--base stack/open": forgeRows(forge, [
+          { number: 11, state: "draft", head: "stack/draft", base: "stack/open" },
+        ]) }, message: "contains duplicate pull requests" },
+      ];
+      for (const scenario of cases) {
+        await withFakeForge({
+          directory, forge, ...scenario,
+          operation: async () => {
+            await expect(store.frontier.set({ repo: stack.repo, forge })).rejects.toThrow(scenario.message);
+            expect(await store.frontier.show()).toEqual({ generation: 0, prs: [], lowestUnmerged: null });
+          },
+        });
+      }
+    });
+  }
+
+  it("uses the remote default branch and local heads when a tag shadows a branch", async () => {
     const { directory, store } = await initializedStore();
     const stack = await makeGitStack(directory);
-
-    await withFakeGt({
-      directory,
-      output: "◯ main\n◉ --upload-pack=/tmp/pwn\n",
+    git({ repo: stack.repo, args: ["branch", "-m", "main", "trunk"] });
+    git({ repo: stack.repo, args: ["update-ref", "refs/remotes/origin/trunk", "trunk"] });
+    git({ repo: stack.repo, args: ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk"] });
+    git({ repo: stack.repo, args: ["tag", "stack/open", "trunk"] });
+    await withFakeForge({
+      directory, forge: "gh",
+      outputs: { "--head stack/merged": forgeRows("gh", [{
+        number: 10, state: "merged", head: "stack/merged", base: "trunk",
+      }]) },
       operation: async () => {
-        await expect(
-          store.frontier.set({ repo: stack.repo })
-        ).rejects.toThrow("gt log short output has an unparseable line 2");
+        const frontier = await store.frontier.set({ repo: stack.repo });
+        expect(frontier.prs.find((row) => row.pr === 11)?.sha).toBe(stack.openSha);
       },
     });
   });
@@ -591,6 +732,37 @@ describe("Store", () => {
 });
 
 describe("orch CLI", () => {
+  for (const forge of ["gh", "origin"] as const) {
+    it(`sets the ${forge} frontier through the executable and preserves the pinned order`, async () => {
+      const directory = await makeDirectory();
+      const stack = await makeGitStack(directory);
+      const storePath = join(directory, "cli store");
+      expect(runCli(["--store", storePath, "init"]).code).toBe(0);
+      await withFakeForge({
+        directory, forge,
+        operation: async () => {
+          const result = runCli([
+            "--store", storePath, "--json", "frontier", "set", "--repo", stack.repo,
+            "--forge", forge, "--prs", "10,13,11,14",
+          ]);
+          expect(result.code, result.stderr).toBe(0);
+          const expected = {
+            generation: 1,
+            prs: [
+              { pr: 10, branches: "stack/merged", sha: stack.mergedSha, state: "MERGED" },
+              { pr: 13, branches: "stack/closed", sha: stack.closedSha, state: "CLOSED" },
+              { pr: 11, branches: "stack/open", sha: stack.openSha, state: "OPEN" },
+              { pr: 14, branches: "stack/draft", sha: stack.draftSha, state: "OPEN" },
+            ],
+            lowestUnmerged: 11,
+          };
+          expect(JSON.parse(result.stdout)).toEqual(expected);
+          expect(JSON.parse(await readFile(join(storePath, "frontier.json"), "utf8"))).toEqual(expected);
+        },
+      });
+    });
+  }
+
   it("prints commander help and rejects invalid parsing with exit 1", async () => {
     const help = runCli(["--help"]);
     expect(help.code).toBe(0);
@@ -601,12 +773,26 @@ describe("orch CLI", () => {
     const frontierHelp = runCli(["frontier", "set", "--help"]);
     expect(frontierHelp.code).toBe(0);
     expect(frontierHelp.stdout).toContain("--repo <dir>");
+    expect(frontierHelp.stdout).toContain("--forge <forge>");
     expect(frontierHelp.stdout).toContain("--prs <n,...>");
 
     const directory = await makeDirectory();
     const invalid = runCli(["--store", directory, "unit", "add", "u1"]);
     expect(invalid.code).toBe(1);
     expect(invalid.stderr).toContain("required option '--track <track>'");
+
+    const badForge = runCli([
+      "--store",
+      directory,
+      "frontier",
+      "set",
+      "--repo",
+      directory,
+      "--forge",
+      "gt",
+    ]);
+    expect(badForge.code).toBe(1);
+    expect(badForge.stderr).toContain("Allowed choices are gh, origin");
   });
 
   it("accepts ORCH_STORE and emits complete JSON", async () => {

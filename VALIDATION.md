@@ -1,6 +1,34 @@
 # Validation
 
-Validation record for the ymode package. Checks last run on 2026-09-06 against the package at the repository root.
+Validation record for the ymode package. The latest checks ran on 2026-10-14 for the pstack v0.15.24 port and ymode v0.3.0. Earlier results below retain their original dates and scope.
+
+## Current port
+
+The upstream range is `cursor/plugins@12d587dfb20741cafc376c42c696c5f6e2a64487` to `1e5c90a4b6f249917bd21fe361b3a2a7deb741b8`. The local base is `a3022323c833376f2a2618ce85dba430fcdc2b66`. `tools/port-pstack.py` prepared mapped base, current, incoming, and merged snapshots. After excluding upstream unslop, it selected 80 modified files and 10 additions; 47 existing files merged cleanly and 33 required conflict resolution. Every selected file received semantic review, including the clean merges.
+
+Seven new skills bring the package to 61: `benchmark-checklist`, `correct`, `in-your-own-words`, `ketchup`, `ymode-help`, `principle-explain-the-number`, and `sharpen`. The update includes architectural guidance, measurement checks, concise investigation and review workflows, fresh-agent ownership, hourly program audits, forge-based frontier resolution, fenced-plan parsing, and default-branch worktree auditing.
+
+The full deslop tree, execution policy, Prepare for review, and platform guide match their protected base bytes. Upstream unslop added no new writing rule. All client versions are 0.3.0. Local-only files, packaging, author metadata, license, host-neutral operations, model discovery, `inherit-parent` defaults, and regression fixes remain. Native agent definitions match their portable copies.
+
+Deliberate adaptations include conditional commits and PRs, local-only recovery instead of missing-PR creation hints, preserving uncommitted replacement-agent work, neutral effort controls, explicit-invocation descriptions without unsupported frontmatter, and ymode-specific help. The setup budget prompt and hardcoded upstream model defaults remain excluded. Standalone principle guidance remains where upstream removed it. Upstream docs, automations, the root distribution manifest, and the previously omitted `make-bot-ui` integration are outside this refresh.
+
+Review found and corrected a perf workflow that skipped Prepare for review. It also found that untracked work could be classified as disposable. The audit now reports `untracked:N` and `hold-untracked`, even for a branch that is an ancestor of its base. The TSV ancestry column is now `ANCESTOR`, replacing the misleading `MERGED` label; the cleanup playbook and local consumers use the new name. Scoped transcript scanning falls back to standard `find` and `grep` when ripgrep is unavailable and encodes Claude paths containing dots, spaces, and underscores. `LAST_CHAT` covers owning-workspace transcripts; parent sessions elsewhere and missing parsers can leave gaps. Clean ancestor branches and closed PRs require `verify-usage` rather than receiving a `safe` verdict. This preserves the platform guide's privacy scope without treating missing evidence as permission to delete.
+
+| Check on 2026-10-14 | Result |
+| --- | --- |
+| Source package metadata and links | 61 skill manifests, three client manifests, marketplace, local links, and prose paths pass |
+| Root suite | 26 passed, 1 optional shellcheck test skipped, 0 failed; 1727 assertions |
+| Helper suite | 109 passed, 0 failed; 405 assertions, including actual watcher/frontier CLI fixtures, cursor guards, plan fences, default bases, untracked work, dotted transcript paths, and missing-ripgrep/jq scanning |
+| Typechecking | Root tools/tests and all helper TypeScript, including orchestration and bootstrap, pass strict checking |
+| Claude native validation | Plugin and marketplace manifests pass `claude plugin validate --strict` |
+| Codex packaging | Build succeeds, built package metadata/links validate, and source/build tests preserve every deslop byte; the old bundled native plugin validator is absent on this host |
+| Skill-authoring validation | Updated ymode, all seven new skills, and all 61 built skill entry points pass the bundled validator |
+| Independent instruction execution | An autonomous implementation and standalone `/correct` completed real temporary-repository tasks; node tests pass and both Git heads/commit counts remain unchanged |
+| Protection and cleanup | Protected hashes, mirrored agent definitions, conflict-marker scan, and `git diff --check` pass |
+
+The instruction evaluations used raw fixture code and realistic requests without specifying the intended Git outcome. Their observable results establish the tested defaults, not a guarantee for every prompt or host. Live GitHub/Origin APIs, remote CI, execution on other hosts, and a fresh installation into live clients were not exercised. Publication and merge requests were not executed against live services. Claude transcript directory matching currently covers ordinary ASCII paths; Unicode and names truncated by the client can be missed. The Codex scan reads session metadata once per worktree, so audits with many sessions should run in the background. Neither coverage gaps nor old transcripts produce a deletion verdict. The source changes remain uncommitted.
+
+The local decision trail and receipts are under `/tmp/ymode-upstream-research.DfWzjd/` and `/tmp/ymode-skill-forward-eval/`. They are working artifacts outside the package. The earlier live-client results below describe the older installation and do not certify this version.
 
 The package was renamed from `y-mode` to `ymode` on 2026-09-07. The live client install checks below ran before that rename, so they keep the plugin id they actually used. Re-running the installer against live clients under `ymode@ymode` is outstanding.
 
@@ -21,21 +49,21 @@ With `.claude-plugin/marketplace.json` present, `claude plugin validate .` check
 The TypeScript helper tests run from `skills/ymode/scripts` after `bun install --frozen-lockfile`:
 
 ```sh
-bun test orch watch-pr
+bun run test
 bun run typecheck
 ```
 
-Codex ships its validators as scripts inside its bundled `plugin-creator` and `skill-creator` skills. Build a plugin into an empty location and validate it there:
+Build the Codex plugin into an empty location and check the resulting package:
 
 ```sh
 bun tools/build-codex.ts --output /tmp/ymode-build/ymode
-python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py /tmp/ymode-build/ymode
+(cd /tmp/ymode-build/ymode && bun tools/validate.ts)
 python3 ~/.codex/skills/.system/skill-creator/scripts/quick_validate.py skills/ymode
 ```
 
-Running the Codex plugin validator on the source package fails on one finding: the deslop skill's `disable-model-invocation: true` field. That is expected. The field belongs to the deslop skill, and the Codex build works around it.
+Some Codex installations also provide `~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py`; when present, run it against the built directory. It is absent on the current host, so this port's Codex checks use the package's metadata/link validator and the available skill-authoring validator. The older native validator rejected the source deslop frontmatter; the build preserves deslop under an adapted entry point.
 
-## Results
+## Earlier results from 2026-09-06
 
 | Check | Result |
 | --- | --- |
@@ -66,7 +94,7 @@ Running the Codex plugin validator on the source package fails on one finding: t
 
 **Packaging.** Tests confirm that the Codex build copies the README and LICENSE byte for byte, adds no license files inside `skills/`, preserves every deslop byte, leaves `.DS_Store` files behind, writes a requested `--version` into the built manifest only, refuses to overwrite an existing output directory, and refuses to build inside the source package. The installer builds into a staging directory and swaps it in only after the build and the version stamp succeed, so a failed rebuild leaves the installed Codex plugin usable.
 
-**Helper scripts.** The PR watcher tests cover unknown or blocked mergeability, missing approval, a stale base, and review threads beyond the first 100, using fake GitHub responses. No live PR is created or changed. The worktree audit test runs the shell script against a local repository with two worktrees whose paths contain spaces, checks that the untracked-scratch row buckets as `review` and the tracked-edit row as `hold-wip`, and confirms the untracked file and the commit history survive. It runs with an empty `HOME`, so no real transcripts are scanned.
+**Helper scripts.** The PR watcher tests cover unknown or blocked mergeability, missing approval, a stale base, and review threads beyond the first 100, using fake GitHub responses. No live PR is created or changed. The worktree audit tests use local repositories and paths with dots, spaces, and underscores, hold untracked work as `hold-untracked` and tracked edits as `hold-wip`, and confirm files and commit history survive. Missing transcript matches, including those caused by unavailable `jq`, require usage verification. Temporary home directories isolate transcript fixtures from real user sessions.
 
 **Skill parity with pstack.** On 2026-09-06 every skill body, playbook, principle, and agent definition was regenerated from the local pstack v0.14.8 checkout (cursor/plugins at 93b00b8) by a scripted copy with ordered substitutions, then diffed against the originals file by file. The remaining differences are the intended ones: host-neutral operation names in place of Cursor tool names, `.ymode/preferences.md` and `inherit-parent` in place of Cursor model slugs, `deslop` for unslop and `code-cleanup` for the cursor-team-kit code deslop, the platform note and Models sections, and the Prepare for review step that replaces the unconditional Opening a PR step. A token sweep over `skills/` finds no Cursor-only names outside the platform guide's mapping table and the deslop files. The helper scripts under `skills/ymode/scripts/` were diffed the same way: the PR watcher and orchestrate store differ from pstack only by tested fixes (review-thread pagination, merge-readiness blockers, `gt` output parsing, table-cell escaping) plus a bun guard in `bootstrap.ts`, and `check-plan.mjs` differs only in the two constants that name the swarm model and the program markers. The Cursor manifest now declares `skills` and `agents` as pstack's does.
 
@@ -84,6 +112,6 @@ The package has not been exercised end to end in live Cursor or Claude Code sess
 
 Claude Code copies the whole package into its cache, including `skills/ymode/scripts/node_modules` when present (37 of 43 MB here). The helper scripts reinstall their dependencies on demand, so the copy is unnecessary but harmless.
 
-No live GitHub PR was created, monitored, or merged. OpenCode, Gemini CLI, and Prime Agent are reached through the portable Agent Skills path and have not been verified. The optional coordination store keeps a Graphite-specific frontier command that default workflows do not call.
+No live GitHub PR was created, monitored, or merged. OpenCode, Gemini CLI, and Prime Agent are reached through the portable Agent Skills path and have not been verified. The optional coordination store now resolves frontiers through GitHub or Origin PR metadata; these paths were tested with fixtures rather than live forge calls.
 
 The PR boundary is an instruction policy enforced by the agent and the host's permissions. The package installs no hook that technically blocks publication commands.
