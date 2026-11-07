@@ -1,8 +1,29 @@
 # Validation
 
-Validation record for the ymode package. The latest checks ran on 2026-10-14 for the pstack v0.15.24 port and ymode v0.3.0. Earlier results below retain their original dates and scope.
+Validation record for the ymode package. The latest checks ran on 2026-11-06 for the pstack v0.15.36 port and ymode v0.4.0. Earlier results below retain their original dates and scope.
 
 ## Current port
+
+The upstream range is `cursor/plugins@1e5c90a4b6f249917bd21fe361b3a2a7deb741b8` to `2776ddd2355d6d6c8747d3964600f28daf62f049`, 43 pstack commits. The local base is `bf79c54eeaee1298cbc0a1a84b4eb8ecae26a60d`. `tools/port-pstack.ts`, the TypeScript replacement for `tools/port-pstack.py`, prepared the snapshots. Its output for this range is byte-identical to the Python tool's under both Bun and Node.js. It selected 18 clean merges, 18 conflicts, 410 additions (406 in `statechart`), 7 upstream deletions, and `make-bot-ui`, which stays excluded. Every selected file received semantic review, including the clean merges.
+
+Four new skills bring the package to 65: `statechart`, `ketchup-video`, `create-formal-verification-skill`, and `maintain-formal-verification-skill`. They match upstream byte for byte except for the dropped `disable-model-invocation` line, one `pstack` mention, a platform note in `ketchup-video` for hosts that cannot embed video, and the skills directory in `create-formal-verification-skill`. Orchestrate now runs on the coordinator's own tools, so `skills/ymode/scripts/orch/` is deleted. Interrogate keeps only findings that a rerun proves, so its four references are deleted. Autopilot-stack is Autopilot-full without the merge. The entry skill restates the user's goal first and sends steers to running agents in the background. Four principles are restated as reasoning. Arena never judges from the parent's model family. Sharpen returns a rewritten prompt. Reflect never edits the plugin cache. setup-ymode offers a formal verification skill. The PR watcher skips fork heads during stack discovery and caps its sleeps at the deadline.
+
+Deliberate differences from v0.15.36: PRs, pushes, and merges in Orchestrate and the autopilots stay conditional on the execution policy; the goal-restate trigger opens a PR's `## Why` only for an authorized PR; `principle-type-system-discipline`, `principle-migrate-callers-then-delete-legacy-apis`, and swarm's "Set N" step keep the guidance upstream cut; `worktree-audit.sh` keeps its own GNU-safe `mtime` and `ymd` helpers, which already cover upstream's GNU stat fix; ymode-help keeps its ymode text and gains rows for the new skills; and the platform guide gains rows for the plugin cache and PR or CI event subscriptions, plus a skip line for Cursor-only features. Arena's judge never comes from the parent's model family, so with the default `inherit-parent` pool it runs on a host model from another family and is skipped only when the host exposes none. Orchestrate owners may merge only when the request asked for merging, after the non-author verifier's pass, and the execution policy names that exception.
+
+The port was integrated on top of a same-day instruction audit that shortened the entry skill and added a shared model policy to the platform guide. Where the two met, the audit's rules won. The entry skill keeps its shortened form and takes only the goal restatement, background steers, and measure-first rule from upstream. Upstream's model fallback chain is not ported, because the shared policy forbids substituting a rejected required model. Arena, interrogate, and setup-ymode use the shared policy's precedence: task choices, then project preferences, then skill defaults.
+
+| Check on 2026-11-06 | Result |
+| --- | --- |
+| Source package metadata and links | 65 skill manifests, three client manifests, marketplace, local links, and prose paths pass |
+| Root suite | 26 passed, 1 optional shellcheck test skipped, 0 failed; 3008 assertions |
+| Helper suite | 92 passed, 0 failed; 290 assertions. The deleted orch suite had 21 tests, and check-plan and the PR watcher gained 4. The intermittent failure was the transcript-scope audit test exceeding Bun's 5-second default under a load average of 15 to 37; it now has a 30-second budget and passed three consecutive full runs |
+| Statechart suite | With `TLA2TOOLS` set to the official tla2tools v1.7.4 jar (its sha256 matches the pin in `run.ts`) on Java 17 and Node.js 24.14: 366 passed, 1 failed, 0 skipped. The failure builds a relative symlink from the macOS temporary directory, which is itself a symlink, and fails the same way on unmodified upstream files; the launcher passes it with a physical `TMPDIR`. Without mise, the launcher exits 2 with a clear "Cannot find TLC" message |
+| Typechecking | Root tools/tests and helper TypeScript pass strict checking |
+| Claude native validation | Plugin and marketplace manifests pass `claude plugin validate --strict` |
+| Codex packaging | Build succeeds, the built package validates, the statechart launcher keeps its executable bit, and all 65 built skills pass Codex's `quick_validate.py` |
+| Term sweep | Changed files contain no pstack-only names outside the platform guide's mapping rows and the routing line that names each host's driver skills. `ketchup` still names a `/visualize` skill that no host maps, as it did before this port |
+
+## Port to pstack v0.15.24
 
 The upstream range is `cursor/plugins@12d587dfb20741cafc376c42c696c5f6e2a64487` to `1e5c90a4b6f249917bd21fe361b3a2a7deb741b8`. The local base is `a3022323c833376f2a2618ce85dba430fcdc2b66`. `tools/port-pstack.py` prepared mapped base, current, incoming, and merged snapshots. After excluding upstream unslop, it selected 80 modified files and 10 additions; 47 existing files merged cleanly and 33 required conflict resolution. Every selected file received semantic review, including the clean merges.
 
@@ -112,6 +133,6 @@ The package has not been exercised end to end in live Cursor or Claude Code sess
 
 Claude Code copies the whole package into its cache, including `skills/ymode/scripts/node_modules` when present (37 of 43 MB here). The helper scripts reinstall their dependencies on demand, so the copy is unnecessary but harmless.
 
-No live GitHub PR was created, monitored, or merged. OpenCode, Gemini CLI, and Prime Agent are reached through the portable Agent Skills path and have not been verified. The optional coordination store now resolves frontiers through GitHub or Origin PR metadata; these paths were tested with fixtures rather than live forge calls.
+No live GitHub PR was created, monitored, or merged. OpenCode, Gemini CLI, and Prime Agent are reached through the portable Agent Skills path and have not been verified.
 
 The PR boundary is an instruction policy enforced by the agent and the host's permissions. The package installs no hook that technically blocks publication commands.

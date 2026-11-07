@@ -5,13 +5,14 @@
 
 Ymode is a set of Agent Skills for Cursor, Claude Code, and Codex. It implements a requested change, reviews and verifies it, and hands the result back uncommitted. It commits or creates a PR only when you explicitly ask for that action.
 
-The package has 61 skills: the `ymode` entry point, 36 supporting skills, and 24 engineering principles. The workflows adapt pstack v0.15.24 through host-neutral operations. The [platform guide](skills/ymode/references/platforms.md) maps those operations to each host, and the [execution policy](skills/ymode/references/execution-policy.md) keeps commits and PRs opt-in. The local `deslop` skill remains independent of upstream `unslop`.
+The package has 65 skills: the `ymode` entry point, 40 supporting skills, and 24 engineering principles. The workflows adapt pstack v0.15.36 through host-neutral operations. The [platform guide](skills/ymode/references/platforms.md) maps those operations to each host, and the [execution policy](skills/ymode/references/execution-policy.md) keeps commits and PRs opt-in. The local `deslop` skill remains independent of upstream `unslop`.
 
 ## Requirements
 
 - `install.sh` needs Bash 3.2 or newer. The Codex plugin build also needs Bun or Node.js 22.18 or newer.
 - Skills that touch GitHub need an authenticated `gh` CLI.
 - The package tools and tests need Bun. Run `bun install --frozen-lockfile` here first.
+- `/statechart` runs on Node.js 22.18 or newer, Bun 1.1.5 or newer, or Deno 2.0 or newer. Its first run installs Java and TLC through `mise`, so it needs `mise` and the network.
 
 ## Install
 
@@ -47,8 +48,8 @@ Type `/ymode` in Cursor or Claude Code, or `$ymode` in Codex, then describe the 
 | --- | --- |
 | Entry point and setup | `ymode`, `ymode-help`, `setup-ymode`, `figure-it-out`, `automate-me`, `sharpen`, `in-your-own-words` |
 | Design and parallel work | `architect`, `arena`, `swarm`, `typescript-best-practices` |
-| Review and verification | `interrogate`, `blast-radius`, `tdd`, `thermo-nuclear-code-quality-review`, `create-verification-skill`, `maintain-verification-skill`, `benchmark-checklist`, `correct` |
-| Understanding and recall | `how`, `why`, `teach`, `bro`, `recall`, `ketchup`, `reflect`, `show-me-your-work` |
+| Review and verification | `interrogate`, `blast-radius`, `tdd`, `thermo-nuclear-code-quality-review`, `create-verification-skill`, `maintain-verification-skill`, `create-formal-verification-skill`, `maintain-formal-verification-skill`, `statechart`, `benchmark-checklist`, `correct` |
+| Understanding and recall | `how`, `why`, `teach`, `bro`, `recall`, `ketchup`, `ketchup-video`, `reflect`, `show-me-your-work` |
 | Pull requests and Git | `babysit`, `fix-ci`, `fix-merge-conflicts`, `get-pr-comments`, `make-pr-easy-to-review`, `what-did-i-get-done` |
 | Code and prose cleanup | `code-cleanup`, `deslop`, `no-comments`, `technical-writing` |
 | Principles | 24 `principle-*` skills, including `principle-explain-the-number`, read when a rule affects the current decision |
@@ -78,18 +79,26 @@ bun run test
 bun run typecheck
 ```
 
-For an upstream refresh, use Python 3.9 or newer and Git to prepare mapped base, current, incoming, and merged snapshots outside both repositories:
+The statechart compiler has its own suite, run with Node.js 22.18 or newer. Set `TLA2TOOLS` to the path of `tla2tools.jar` to include the tests that run TLC:
 
 ```sh
-python3 tools/port-pstack.py --upstream /path/to/cursor-plugins --local . --output /tmp/ymode-port --base <previous-upstream-sha> --target <new-upstream-sha>
+cd skills/statechart/scripts
+npm install --no-save fast-check@4.5.3
+node --test test/*.test.ts
 ```
 
-The tool requires explicit upstream revisions, excludes `unslop`, and writes only the output directory. It inventories additions and conflicts without applying them. `--local-ref` selects the local commit and defaults to `HEAD`. Repeating the same inputs is safe; different inputs require a new output directory. Resolve conflicts and review clean merges before copying selected files into this package. Preserve local authorization, deslop, platform adapters, regression fixes, and local-only files. The next refresh starts from upstream `1e5c90a4b6f249917bd21fe361b3a2a7deb741b8`; replaying this port uses upstream base `12d587dfb20741cafc376c42c696c5f6e2a64487` and local base `a3022323c833376f2a2618ce85dba430fcdc2b66`.
+For an upstream refresh, use Bun or Node.js 22.18 or newer and Git to prepare mapped base, current, incoming, and merged snapshots outside both repositories:
+
+```sh
+bun tools/port-pstack.ts --upstream /path/to/cursor-plugins --local . --output /tmp/ymode-port --base <previous-upstream-sha> --target <new-upstream-sha>
+```
+
+The tool requires explicit upstream revisions, excludes `unslop`, and writes only the output directory. It inventories additions and conflicts without applying them. `--local-ref` selects the local commit and defaults to `HEAD`. Repeating the same inputs is safe; different inputs require a new output directory. Resolve conflicts and review clean merges before copying selected files into this package. Preserve local authorization, deslop, platform adapters, regression fixes, and local-only files. The next refresh starts from upstream `2776ddd2355d6d6c8747d3964600f28daf62f049`; replaying this port uses upstream base `1e5c90a4b6f249917bd21fe361b3a2a7deb741b8` and local base `bf79c54eeaee1298cbc0a1a84b4eb8ecae26a60d`.
 
 [VALIDATION.md](VALIDATION.md) records the checks performed on this package and their limits.
 
 ## Attribution and license
 
-Ymode adapts [pstack v0.15.24](https://github.com/cursor/plugins/tree/1e5c90a4b6f249917bd21fe361b3a2a7deb741b8/pstack) by Lauren Tan, released under the [MIT license](https://github.com/cursor/plugins/blob/1e5c90a4b6f249917bd21fe361b3a2a7deb741b8/pstack/LICENSE). Its workflows, principles, playbooks, agents, and helper scripts retain ymode's host adapters and local fixes. Ymode adds deslop, the local review handoff, the execution policy, the platform guide, and the installation and packaging tools. Upstream metadata for explicit invocation is adapted to this package's supported frontmatter; command descriptions and workflow routing retain that intent, while host discovery controls can differ.
+Ymode adapts [pstack v0.15.36](https://github.com/cursor/plugins/tree/2776ddd2355d6d6c8747d3964600f28daf62f049/pstack) by Lauren Tan, released under the [MIT license](https://github.com/cursor/plugins/blob/2776ddd2355d6d6c8747d3964600f28daf62f049/pstack/LICENSE). Its workflows, principles, playbooks, agents, and helper scripts retain ymode's host adapters and local fixes. Ymode adds deslop, the local review handoff, the execution policy, the platform guide, and the installation and packaging tools. Upstream metadata for explicit invocation is adapted to this package's supported frontmatter; command descriptions and workflow routing retain that intent, while host discovery controls can differ.
 
 The root [LICENSE](LICENSE) is MIT and consolidates the copyright notices for the package and the MIT-licensed material it includes. Keep this README and the LICENSE with the package when redistributing it or substantial portions of its skills.

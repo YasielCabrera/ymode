@@ -21,7 +21,7 @@ Open a todolist with one entry per phase before starting.
 
 ## Phase A: Ground the problem
 
-Build a real mental model of every system the new code touches. Run the **how** skill over the relevant subsystems. Naming a file isn't grounding. Produce the architectural explanation `how` prescribes. If the design redefines ownership or layering, also run the **why** skill on the existing shape so the rationale becomes a constraint, not a guess.
+Build a real mental model of the affected systems. Reuse current grounding from the caller. Run **how** only for unresolved runtime or ownership questions, and **why** when the existing rationale constrains the design. Keep the relevant facts with the design; do not repeat a full architectural explanation already produced.
 
 Skip Phase A only when the work is genuinely greenfield with no surrounding system to integrate.
 
@@ -81,6 +81,6 @@ The caller's usage is written first and the type sketch derived from it. One fil
 
 ## Models
 
-Every role defaults to `inherit-parent`, the active session's model. A matching role line in `.ymode/preferences.md` at the project root overrides it at runtime; see `/setup-ymode`. A panel role lists one entry per subagent. Its signal comes from model diversity, so give each entry a distinct model when the host exposes more than one; when it does not, run the panel on the active model and say in the output that diversity was reduced. Model slugs are host-specific, so never hardcode another host's.
+Use the shared [model policy](../ymode/references/platforms.md#models) for precedence, host capabilities, inheritance, and unavailable required models. The role names and defaults below apply only when no task or project choice overrides them.
 
 - architect runners: three entries, `inherit-parent` each

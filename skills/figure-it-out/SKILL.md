@@ -9,7 +9,7 @@ When the task matches no playbook, design one. The deliverable before any code i
 
 ## Start
 
-Open a todolist whose first item is to read the Principles section of the **ymode** skill. Then add the phases below as todos.
+Open a todolist whose first item is to read the `principle-*` skills relevant to this task. Then add the phases below as todos.
 
 ## Phase A: Frame
 

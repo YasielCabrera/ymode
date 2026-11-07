@@ -85,7 +85,7 @@ Decide who wrote the text before editing a word.
 
 ## Surfaces
 
-- **Replies.** Lead with the answer or outcome. No restating the question, narrating your reasoning, headings under about 500 words, closing summary, or unasked question. Say what you verified; if nothing, say that.
+- **Replies.** Lead with the answer or outcome. Avoid restating the question, narrating your reasoning, a closing summary, or an unasked question. Prefer prose for short replies; preserve a requested report or review structure when it helps the reader. Say what you verified; if nothing, say that.
 - **READMEs and docs.** Say what it does, not how it feels: "SQL you can read" becomes "`.toSQL()` returns the exact string sent to the database". Cut powerful, simple, fast, flexible, intuitive unless the number or list follows. Start with the first fact, not "This document describes".
 - **PR descriptions.** What changed, why, how you verified it (command and result), what is out of scope. Not "This PR introduces", "various improvements", "comprehensive tests", empty template sections, emoji.
 - **Commit messages.** Imperative subject naming the behavior change; body only for a non-obvious why. Not "This commit", "Refactored X for readability", "Misc fixes".

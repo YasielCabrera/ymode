@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const SCRIPT = resolve(import.meta.dirname, "../tools/port-pstack.py");
+const SCRIPT = resolve(import.meta.dirname, "../tools/port-pstack.ts");
 const AUTHOR = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "core.hooksPath=/dev/null"];
 const BASE_MODE = `---
 name: Poteto Mode
@@ -71,7 +71,7 @@ function fixture() {
 }
 
 function port(input: ReturnType<typeof fixture>, target: string, output = input.output) {
-  return spawnSync("python3", [SCRIPT, "--upstream", input.upstream, "--local", input.local,
+  return spawnSync(process.execPath, [SCRIPT, "--upstream", input.upstream, "--local", input.local,
     "--output", output, "--base", input.base, "--target", target], { encoding: "utf8" });
 }
 

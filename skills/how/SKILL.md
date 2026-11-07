@@ -9,7 +9,7 @@ Explore the codebase to answer "how does X work?" questions. Produce architectur
 
 **Platform note.** Tool, subagent, model, driver, and transcript names below are operations, not one host's API. Resolve them for the current host with the [platform guide](../ymode/references/platforms.md).
 
-Each spawn below names a role line in `.ymode/preferences.md` and a default in [Models](#models). Set `model` to that line's value, or to the default if the file or the line is missing. Leave `model` unset when the value is `auto` or `inherit-parent`. If the agent tool rejects a configured slug, run that role on `inherit-parent` and say so.
+Resolve worker roles through [model policy](../ymode/references/platforms.md#models). The defaults appear below; an unavailable required model is a reported gap, not a fallback permission.
 
 Every explorer and explainer uses the host's general-purpose subagent type with a read-only assignment. Explorers use the `how explorer` role and explainers use `how explainer`. Choose reasoning effort and speed only from the host's detected capabilities, per the [ymode subagent guidance](../ymode/SKILL.md#subagents). Leave unsupported controls unset.
 
@@ -17,22 +17,22 @@ Every explorer and explainer uses the host's general-purpose subagent type with 
 
 If the scope is ambiguous, state your interpretation and explore. The user can redirect.
 
-- **Simple** (a single module, a small utility, a narrow question such as "how does function X work"): no explorers. Spawn one explainer that explores and explains in one pass, built from `references/explainer-prompt.md` without the explorer-findings section. Go to step 4.
-- **Complex** (a subsystem spanning multiple files or services, a cross-cutting feature, a full architectural overview): go to step 2.
+- **Simple** (a single module, a small utility, a narrow question such as "how does function X work"): read the relevant code and explain it directly. No subagent is required. Use `references/explainer-prompt.md` as guidance only when it helps. Go to step 4.
+- **Complex** (a subsystem spanning multiple files or services, a cross-cutting feature, a full architectural overview): reuse existing grounding and go to step 2. A bounded question can still be explored directly.
 
 When in doubt, take the simple path.
 
 ## 2. Explore (complex only)
 
-Decompose the question into 2 to 4 angles, each a distinct slice of the subsystem. Spawn all explorers in a single message, each with `references/explorer-prompt.md` and its angle filled in.
+Use explorers when independent angles add useful coverage or the user requests them. Split broad questions into 2 to 4 distinct angles and launch within host capacity, each with `references/explorer-prompt.md` and its angle filled in. Otherwise read the relevant paths directly.
 
 ## 3. Synthesize (complex only)
 
-Once all explorers have returned, spawn one explainer with `references/explainer-prompt.md` and every explorer's findings filled in.
+Synthesize the findings in the lead. When an independent synthesis would add useful confidence or the user requests it, spawn one explainer with `references/explainer-prompt.md` and the findings filled in.
 
 ## 4. Present
 
-Present the explainer's output. Light edits for clarity or context from the conversation are fine. Do not substantially rewrite it.
+Check the findings against the actual source and write the answer for the user's question. Preserve useful citations; the explainer's output is a draft, not a response to pass through unchanged.
 
 ## Output format
 
@@ -40,7 +40,7 @@ The explanation uses the sections defined in `references/explainer-prompt.md`, d
 
 ## Models
 
-Every role defaults to `inherit-parent`, the active session's model. A matching role line in `.ymode/preferences.md` at the project root overrides it at runtime; see `/setup-ymode`. Model slugs are host-specific, so never hardcode another host's.
+Use the shared [model policy](../ymode/references/platforms.md#models) for precedence, host capabilities, inheritance, and unavailable required models. The role names and defaults below apply only when no task or project choice overrides them.
 
 - how explorer: `inherit-parent`
 - how explainer: `inherit-parent`

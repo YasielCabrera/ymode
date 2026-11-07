@@ -5,7 +5,7 @@ description: Configure which models ymode uses per role. Detects the models the 
 
 # Setup ymode
 
-Write `.ymode/preferences.md` at the project root, a per-role file that sets ymode's model per role. The skills read it at task start and fall back to their inline default, `inherit-parent`, when a line is absent. Cursor, Claude Code, and Codex read the same file. There is no host-specific include directive.
+Write `.ymode/preferences.md` at the project root. It overrides skill defaults per role. An absent line uses that skill's default, usually `inherit-parent`. Cursor, Claude Code, and Codex read the same file. Follow the shared [model policy](../ymode/references/platforms.md#models).
 
 ## Steps
 
@@ -19,7 +19,7 @@ The default role-to-model mapping is the shape shown in step 5 below. If `.ymode
 
 ### 3. Map and confirm
 
-Show every role with its current model, marking any real slug not in the detected set as needing a choice. Also list each line step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models plus `inherit-parent` and `auto` (both mean: this role runs on the parent chat model, which is how users on an automatic model selection stay on it) as the options. Prefer the host's structured question tool over free text. For panel roles (arena runners, architect runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena selects one value from it whose model family differs from the parent's when possible. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm. Panels get their signal from model diversity, so when the host exposes several models, spread each panel across them.
+Show every role with its current model, marking any unavailable real slug as needing a choice. List retired lines removed in step 2. Ask whether to retain the choices or change specific roles, offering actual models plus `inherit-parent` and `auto`. Prefer the host's structured question tool. Panel lists set the reviewer or candidate count, including inherited entries; `arena cross-judge pool` supplies one judge, tried in list order from families other than the parent's, so order it by preference; an `inherit-parent` or `auto` value never judges. `swarm workers` supplies the ordinary worker model. Recommend diversity for judgment panels when choosing defaults, but preserve explicit inherited entries and same-model generation runs.
 
 ### 4. Validate
 
@@ -34,8 +34,8 @@ Write `.ymode/preferences.md` with one line per role, using the same labels ymod
 
 ## Models
 
-One line per role. Delete a line to fall back to the skill default, `inherit-parent`.
-`inherit-parent` or `auto` as a value: the role runs on the parent chat model (omit the `model` parameter). Alias entries in a panel list still count toward its fan-out.
+One line per role. Delete a line to use the skill's own default.
+`inherit-parent` or `auto` as a value: the role runs on the parent chat model (omit the `model` parameter), except in `arena cross-judge pool`, where it never judges. Alias entries in a panel list still count toward its fan-out.
 
 feature, refactoring: inherit-parent
 bug-fix: inherit-parent
@@ -63,3 +63,7 @@ Tell the user the file was written and that ymode reads it at the start of each 
 ### 7. Offer a verification skill (optional)
 
 Check whether the project has a way to drive the real app for proof (a `verify-*` skill, or an existing harness). If not, offer once: "want a project-local verification skill, so agents can drive the app the way a user does and prove changes work? I can generate one with /create-verification-skill." On yes, invoke `/create-verification-skill` (resolves wherever ymode is installed: workspace, user, or plugin). On no, move on without pushing.
+
+### 8. Offer a formal verification skill (optional)
+
+Check whether the project already has a formal verification skill (a project skill that runs a model checker, a proof, or another verifier against the code). If not, offer once: "want a formal verification skill, so agents can prove a key property of your code holds in every case in scope, not only the cases tests reach? I can generate one with /create-formal-verification-skill." On yes, invoke `/create-formal-verification-skill` (resolves wherever ymode is installed: workspace, user, or plugin). On no, move on without pushing.

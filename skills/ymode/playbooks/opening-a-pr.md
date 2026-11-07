@@ -2,11 +2,11 @@
 
 Invoked from **Prepare for review** (`playbooks/prepare-for-review.md`) only when the user asked for a PR in this task, in the initial request or afterwards. That request carries the branch, commits, and push the PR needs, so do not ask again. Without it the work ends at the handoff, and a helper never opens a PR on its own; it returns its branch to the lead. Opening a PR does not authorize merging.
 
-**Worktree.** Work from a git worktree off main. Subagents inherit it. Multiple subagents on the same branch each get their own worktree, or `git fetch && git reset --hard origin/<branch>` between them. Dirty branch with unrelated work: patch out, fresh worktree, apply. Snarled worktree: reset from main, redo minimally.
+**Worktree.** Use an isolated checkout when writers or unrelated edits would conflict. Preserve existing work and transfer only the task's diff. Let the host provision delegated checkouts when required; never reset a dirty checkout to make it usable.
 
 **Commits.** Once the execution policy authorizes commits, arrange them as small, ordered changes before opening PRs. Amend when a fix belongs in a just-made commit and make a new commit when it is separable. Commit bodies do not restate the subject.
 
-**PRs.** Run `/code-cleanup` over the diff before commit and `/no-comments` before review. Write every PR title, description, and commit body with `/technical-writing` (every layer except Diátaxis, and apply the STE vocabulary rules: one word per action, keep articles, a plain verb over `-ing` where one works), then apply `/deslop`.
+**PRs.** Reuse the artifact-appropriate checks from Prepare for review; apply `/code-cleanup` and `/no-comments` to changed code when applicable. Write PR titles, descriptions, and commit bodies with `/technical-writing`, then apply `/deslop`.
 
 **Titles.** Use Conventional Commits in the form `type(scope): subject`. Use `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, or `perf` as the type. Use the changed area, such as `ymode` or `watch-pr`, as the scope. Keep the subject short and imperative. Name a real symbol when one carries the change. For example, `fix(ymode): retarget opening-a-pr babysit trigger`. Do not add a trailing period.
 
@@ -29,6 +29,6 @@ After the sections, attach videos or screenshots when they prove a claim. Full S
 
 **Readiness.** Open every authorized PR ready, never as a draft. Set `draft: false` when a built-in PR tool supports it. With Origin, pass `--status open`. With `gh`, omit `--draft`. If a PR opens as a draft, mark it ready through the built-in tool or the resolved forge. Read the PR before referring to its status.
 
-**Babysit.** Opening a PR does not start a babysit. Post the URL and keep building. Finish the phase or stack first. Run a separate babysit pass only when the user asks for one after the whole stack exists. A babysit for each new PR stalls the build and spends checks on commits later waves restart. Push back when feedback drifts from intent.
+**Babysit.** Follow the host's required PR linking, check reporting, and waiting contract. Opening a PR does not start an extra babysit campaign. Finish the phase or stack before an optional campaign unless the task assigns it earlier. Push back when feedback drifts from intent.
 
-A program owner explicitly authorized to open a PR runs `interrogate`, `/code-cleanup`, and `/no-comments`, applies `/deslop` to its prose, and returns the URL to the parent. Other helpers return their local work for the lead to publish. Babysitting starts only when the owner's brief explicitly assigns it under Autopilot-full or Autopilot-stack; that owner reports merge-ready or STACK-READY under its playbook. That owner starts the loop after its code-ready report. The rules here and in `playbooks/babysit.md` that hold babysitting until a whole stack is built do not apply to that owner.
+A program owner explicitly authorized to open a PR completes the program's required review and artifact-appropriate checks, applies `/deslop` to its prose, and returns the URL to the parent. Other helpers return their local work for the lead to publish. An owner assigned babysitting under Autopilot-full or Autopilot-stack reports merge-ready under that playbook; it need not wait for the whole stack. Host waiting rules still apply.

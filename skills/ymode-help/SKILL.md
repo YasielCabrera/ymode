@@ -13,7 +13,7 @@ Ymode supports Cursor, Claude Code, and Codex through the same skills tree. The 
 
 Start a task with `/ymode` in Cursor or Claude Code, or `$ymode` in Codex. Plugin installs may namespace the command. Keep the mode active through the host's supported mechanism, or invoke it again for a new task. Describe a task to select a playbook; a playbook has no separate slash command.
 
-[`setup-ymode`](../setup-ymode/SKILL.md) writes project model choices into `.ymode/preferences.md`. Missing roles default to `inherit-parent`. A model must be available on the current host. Do not suggest Cursor model slugs, global rules, or configuration changes to another host. If preferences are absent, explain the defaults and offer setup only when the user wants different choices.
+[`setup-ymode`](../setup-ymode/SKILL.md) writes project model choices into `.ymode/preferences.md`. Missing roles default to `inherit-parent`. A model must be available on the current host. Do not suggest Cursor model slugs, global rules, or configuration changes to another host. If preferences are absent, explain the defaults and offer setup only when the user wants different choices. Setup also offers once each to generate a verification skill and a formal verification skill, unless the project already has one.
 
 ## Select a workflow
 
@@ -21,12 +21,12 @@ Start a task with `/ymode` in Cursor or Claude Code, or `$ymode` in Codex. Plugi
 | --- | --- |
 | Implement, fix, or refactor a task | [ymode](../ymode/SKILL.md) |
 | Restate the goal and problem | [in-your-own-words](../in-your-own-words/SKILL.md) |
-| Improve a task's framing before working | [sharpen](../sharpen/SKILL.md) |
+| Rewrite a prompt deeper, not bigger, before sending it | [sharpen](../sharpen/SKILL.md) |
 | Understand current behavior or ownership | [how](../how/SKILL.md) |
 | Investigate a design decision or a number | [why](../why/SKILL.md) |
 | Understand a subsystem plainly | [teach](../teach/SKILL.md) |
 | Recover work from previous conversations | [recall](../recall/SKILL.md) |
-| Catch up on this conversation | [ketchup](../ketchup/SKILL.md) |
+| Catch up on this conversation, as text and visuals or as a short video | [ketchup](../ketchup/SKILL.md) or [ketchup-video](../ketchup-video/SKILL.md) |
 | Settle types and module boundaries | [architect](../architect/SKILL.md) |
 | Compare implementations or parallel research | [arena](../arena/SKILL.md) or [swarm](../swarm/SKILL.md) |
 | Review a diff or its effects elsewhere | [interrogate](../interrogate/SKILL.md) or [blast-radius](../blast-radius/SKILL.md) |
@@ -34,6 +34,8 @@ Start a task with `/ymode` in Cursor or Claude Code, or `$ymode` in Codex. Plugi
 | Enforce a recurring correction | [correct](../correct/SKILL.md) |
 | Clean prose or code | [deslop](../deslop/SKILL.md) or [code-cleanup](../code-cleanup/SKILL.md) |
 | Create or maintain live verification | [create-verification-skill](../create-verification-skill/SKILL.md) or [maintain-verification-skill](../maintain-verification-skill/SKILL.md) |
+| Prove a race, invariant, or other property tests rarely reach, or bring that proof back in line after the code changed | [create-formal-verification-skill](../create-formal-verification-skill/SKILL.md) or [maintain-formal-verification-skill](../maintain-formal-verification-skill/SKILL.md) |
+| Show a flow as a statechart checked by a TLA+ model, with the shortest path to each state that breaks a rule | [statechart](../statechart/SKILL.md) |
 | Capture working preferences or session lessons | [automate-me](../automate-me/SKILL.md) or [reflect](../reflect/SKILL.md) |
 
 For a skill omitted from the table, inspect its installed frontmatter and route by its description. The [prompting notes](references/prompting.md) and [recipes](references/recipes.md) provide examples.
@@ -46,7 +48,7 @@ A commit request authorizes local commits. A PR request authorizes the task's co
 
 For plans spanning phases, use the [Multi-phase plan](../ymode/playbooks/multi-phase-plan.md) playbook. A plan request produces the plan and stops; it does not start implementation or authorize publication.
 
-For PR status or repair requests, ymode routes through its [Babysit](../ymode/playbooks/babysit.md) playbook. Landing uses [Shipping](../ymode/playbooks/shipping.md) only when requested. Independent queues use [Autopilot-full](../ymode/playbooks/autopilot-full.md), while dependent changes awaiting operator landing use [Autopilot-stack](../ymode/playbooks/autopilot-stack.md). Their publication steps remain conditional on the execution policy.
+For PR status or repair requests, ymode routes through its [Babysit](../ymode/playbooks/babysit.md) playbook. Landing uses [Shipping](../ymode/playbooks/shipping.md) only when requested. Queues that may merge use [Autopilot-full](../ymode/playbooks/autopilot-full.md). Queues the operator lands use [Autopilot-stack](../ymode/playbooks/autopilot-stack.md), which is Autopilot-full without the merge. Their publication steps remain conditional on the execution policy.
 
 ## Troubleshoot a run
 

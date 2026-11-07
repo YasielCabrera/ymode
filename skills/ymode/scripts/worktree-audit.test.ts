@@ -158,7 +158,7 @@ test("finds recent worktree transcripts only in the owning host workspace", () =
     expect(inside.rows[0].LAST_CHAT).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(inside.rows[0].BUCKET).toBe("verify-recent-chat");
   });
-});
+}, 30_000);
 
 test("keeps dirty and untracked files while reporting their inventory", () => fixture((f) => {
   writeFileSync(join(f.wt, "tracked.txt"), "first");

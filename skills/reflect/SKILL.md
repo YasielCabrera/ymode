@@ -25,11 +25,11 @@ For each candidate, read the first JSONL line and check that `message.content[0]
 
 ## 2. Spawn three reviewers in parallel
 
-One message, three subagent spawns, the host's general-purpose subagent type, with `model` set as below, full tool access rather than read-only. Reviewers need MCP access for context lookups (tickets, chat threads, observability traces referenced in the transcript). A read-only mode strips MCPs on hosts that have one.
+Launch three reviewers through the host's supported delegation route, batched within capacity, with roles set below. Use full tool access where a read-only mode strips MCPs, but give a read-only assignment. Reviewers need context lookups for tickets, chat threads, or traces referenced in the transcript.
 
 Choose reasoning effort and speed only from the host's detected capabilities, per the [ymode subagent guidance](../ymode/SKILL.md#subagents). Leave unsupported controls unset.
 
-Each reviewer and the synthesizer name a role line in `.ymode/preferences.md` and a default in [Models](#models). Set `model` to that line's value, or to the default if the file or the line is missing. Leave `model` unset when the value is `auto` or `inherit-parent`. If the agent tool rejects a configured slug, run that role on `inherit-parent` and say so.
+Resolve reviewer and synthesizer roles through the shared [model policy](../ymode/references/platforms.md#models). An unavailable required model is a reported gap, not fallback permission.
 
 | Lens | Role line | Prompt template |
 |---|---|---|
@@ -49,9 +49,13 @@ Move any Accepted item that a lint rule, script, metadata flag, or runtime check
 
 ## 5. Apply
 
-Present the synthesizer's full Accepted / Rejected / Backlog output and wait for explicit approval before applying any Accepted edit. The user picks the subset and may redirect routings. Skill changes affect every future agent in the org. Do not auto-apply.
+Present the synthesizer's Accepted / Rejected / Backlog output. For a reflection-only request, obtain approval before applying skill changes. If the current request already authorizes those edits, apply them within that scope without asking again.
 
-File each Backlog item to your team's devex or backlog tracker without waiting. Only the Accepted list waits for approval.
+Keep Backlog items in the handoff. File them to a tracker only when the task authorizes that publication.
+
+Edit the maintained skill source and identify its destination in the proposal. Treat plugin caches as deployment outputs; synchronize them through the maintained installer or harness adapter. Avoid duplicate standalone copies. Commits, pushes, and PRs follow the execution policy.
+
+Never edit a skill under the host's installed plugin cache, because an update replaces it. When no maintained source is reachable, propose the edit with its destination, `<skill>/` under the host's project or user skills directory from the [platform guide](../ymode/references/platforms.md), and copy the skill there only once the edit is approved.
 
 Follow each approved row's Routing exactly:
 
@@ -68,12 +72,12 @@ Short list, no preamble:
 
 - Edits applied: `<skill path>`. What changed, one line each.
 - New skills created: `<skill path>`. One line each (rare).
-- Backlog filed to the devex tracker: `<issue title>` (`<tags>`). One line each.
+- Backlog: retained items, with tracker links only when publication was authorized.
 - Dropped: one line per rejected finding + reason from the synthesizer.
 
 ## Models
 
-Every role defaults to `inherit-parent`, the active session's model. A matching role line in `.ymode/preferences.md` at the project root overrides it at runtime; see `/setup-ymode`. A panel role lists one entry per subagent. Its signal comes from model diversity, so give each entry a distinct model when the host exposes more than one; when it does not, run the panel on the active model and say in the output that diversity was reduced. Model slugs are host-specific, so never hardcode another host's.
+Use the shared [model policy](../ymode/references/platforms.md#models) for precedence, host capabilities, inheritance, and unavailable required models. The role names and defaults below apply only when no task or project choice overrides them.
 
 - reflect tooling: `inherit-parent`
 - reflect judgment, divergent, synthesizer: `inherit-parent`

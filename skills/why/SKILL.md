@@ -9,7 +9,7 @@ Investigate the motivation and intent behind code. The companion `how` skill ans
 
 **Platform note.** Tool, subagent, model, driver, and transcript names below are operations, not one host's API. Resolve them for the current host with the [platform guide](../ymode/references/platforms.md).
 
-Each spawn below names a role line in `.ymode/preferences.md` and a default in [Models](#models). Set `model` to that line's value, or to the default if the file or the line is missing. Leave `model` unset when the value is `auto` or `inherit-parent`. If the agent tool rejects a configured slug, run that role on `inherit-parent` and say so.
+Resolve investigator and synthesizer roles through the shared [model policy](../ymode/references/platforms.md#models). An unavailable required model is a reported gap, not fallback permission.
 
 Every spawn uses the host's general-purpose subagent type with full tool access. Do not use a read-only or Ask mode on hosts where it strips MCP access. Investigators and the synthesizer need MCP for evidence and citation checks, but their assignments remain read-only: no file changes, commits, or external writes. Choose reasoning effort and speed only from the host's detected capabilities, per the [ymode subagent guidance](../ymode/SKILL.md#subagents). Leave unsupported controls unset.
 
@@ -47,7 +47,7 @@ Map each available MCP to one evidence category:
 
 Source control is always available through git and `gh`. For the other six, classify using the MCP name, server instructions, tool names, and resource descriptors. If an MCP could fit more than one category, choose the one matching its primary evidence. Record ambiguous cases in the coverage map.
 
-Always spawn the source-control investigator for git and `gh`. For each other searchable category, spawn one investigator per selected MCP, all in a single message so they run concurrently. Each investigator owns one tool or MCP and uses the `why investigators` role. Do not ask one investigator to cover multiple MCPs.
+Always spawn the source-control investigator for git and `gh`. For each other searchable category, spawn one investigator per selected MCP, batched within host capacity. Each investigator owns one tool or MCP and uses the `why investigators` role. Do not ask one investigator to cover multiple MCPs.
 
 Each investigator's prompt is `references/investigator-prompt.md` filled in, plus:
 - the category playbook `references/sources/<source>.md` for the selected MCP, adapted from the examples in `references/source-playbook.md`
@@ -101,7 +101,7 @@ After Sources Consulted, if the user's `why` question is a precursor to changing
 
 ## Models
 
-Every role defaults to `inherit-parent`, the active session's model. A matching role line in `.ymode/preferences.md` at the project root overrides it at runtime; see `/setup-ymode`. A panel role lists one entry per subagent. Its signal comes from model diversity, so give each entry a distinct model when the host exposes more than one; when it does not, run the panel on the active model and say in the output that diversity was reduced. Model slugs are host-specific, so never hardcode another host's.
+Use the shared [model policy](../ymode/references/platforms.md#models) for precedence, host capabilities, inheritance, and unavailable required models. The role names and defaults below apply only when no task or project choice overrides them.
 
 - why investigators: `inherit-parent`
 - why synthesizer: `inherit-parent`

@@ -3,7 +3,7 @@
 Describe the desired outcome, the problem, and the constraints that matter. Leave implementation choices open when they do not affect the result.
 
 - "Restate the goal and problem before starting" uses `in-your-own-words`.
-- "Sharpen this task, then implement it" asks for expert methods, useful scope, and an independent check through `sharpen`.
+- "Sharpen this prompt" returns a deeper rewritten prompt to send, with expert methods, raw sources, and an outside check. It does not do the task.
 - "Show how this works before changing it" asks for source-grounded investigation through `how`.
 - "Prove it on the real artifact" asks for observed behavior, rather than a compilation claim.
 - "Keep the user's voice" puts prose editing in deslop's preserve stance.

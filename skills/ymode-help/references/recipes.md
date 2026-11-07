@@ -19,6 +19,10 @@ Plan this migration in verifiable phases. Preserve the existing behavior and rec
 ```
 
 ```text
+Prove that a job is never processed twice in the queue module, even when workers retry or crash mid-step. Generate a formal verification skill for it and report any counterexample.
+```
+
+```text
 Implement this change and commit it locally after verification. Do not push or open a PR.
 ```
 

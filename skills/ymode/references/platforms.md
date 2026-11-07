@@ -8,16 +8,18 @@ The ymode skills are one tree that Cursor, Claude Code, and Codex load unchanged
 | --- | --- | --- | --- |
 | Project skills directory | `.cursor/skills/` | `.claude/skills/` | `.agents/skills/` |
 | User skills directory | `~/.cursor/skills/` | `~/.claude/skills/` | `~/.agents/skills/`, also `~/.codex/skills/` |
+| Installed plugin cache, never edited | `~/.cursor/plugins/cache/` | `~/.claude/plugins/cache/` | `~/.codex/plugins/cache/` |
 | Invoke a skill | `/ymode` | `/ymode`; a plugin install may namespace it as `ymode:ymode` | `$ymode`; a plugin install may namespace it |
-| Spawn a subagent (the agent tool) | `Task` with `subagent_type`, `model`, `readonly`, `environment`, `run_in_background` | `Agent` with `subagent_type`, `model`, `run_in_background` | `spawn_agent`, then `wait_agent` and `close_agent`; needs `multi_agent = true` under `[features]` in `~/.codex/config.toml` |
+| Native subagent | `Task` with the controls the host exposes | `Agent` with `run_in_background: false` when the host requires it | `spawn_agent`; use `wait_agent` or completion notifications per the host |
 | General-purpose subagent type | `generalPurpose` | `general-purpose` | the default agent |
 | Read-only subagent | `readonly: true`, which strips MCP | a read-only `subagent_type` such as `Explore` | say so in the brief; there is no flag |
-| Background subagent | `run_in_background: true` | `run_in_background: true` | every `spawn_agent` already runs concurrently |
+| Background or cross-provider work | Host delegation tool when available | `delegate_task` when the host provides it | Native workers run concurrently; use `delegate_task` for cross-provider work or settings native workers cannot express |
 | Remote worker | `environment: "cloud"`, `cloud_base_branch` | none; isolate writers with a worktree | none; isolate writers with a worktree |
-| Ask a fixed-choice question (the question tool) | `AskQuestion` | `AskUserQuestion` | `request_user_input` in plan mode, otherwise plain text |
+| Ask a fixed-choice question (the question tool) | `AskQuestion` | `AskUserQuestion` | `request_user_input` in plan mode; otherwise `request_user_input_async` when available |
 | Todo list | the built-in todo list | `TodoWrite` | `update_plan` |
-| Recurring wake-up | `/loop` (built-in) | `/loop` skill | none; a monitored sleep that emits an output sentinel, or a scheduled task |
-| Standing objective | `/goal` | the standing-orders file plus the todolist | the standing-orders file plus the todolist |
+| PR and CI event subscriptions | the harness's PR and CI subscriptions | none; check live state with `gh pr view` and `gh pr checks` when a subagent reports or the user returns | none; check live state the same way |
+| Recurring wake-up | `/loop` when the task requests it | `/loop` when available and requested | Host notifications; scheduled tasks only when requested |
+| Standing objective | `/goal` | the objective in the program store's `notes.md`, plus the todolist | the objective in the program store's `notes.md`, plus the todolist |
 | Skill-authoring skill | `create-skill` (built-in) | `plugin-dev:skill-development` | `skill-creator` (bundled) |
 | CLI or TUI driver skill | `control-cli` (cursor-team-kit) | `run` | the shell; observe the real output |
 | UI driver skill | `control-ui` (cursor-team-kit) | `verify` when installed, otherwise project automation | project automation, otherwise a concrete manual check |
@@ -28,15 +30,38 @@ The ymode skills are one tree that Cursor, Claude Code, and Codex load unchanged
 
 `<slug>` is the workspace path with the leading slash dropped and each `/` turned into `-`, so `/Users/you/proj` becomes `Users-you-proj`. `<encoded-cwd>` keeps the leading dash, `-Users-you-proj`. Codex records the workspace as `cwd` in each file's first line; filter on it. Read only the current workspace's transcripts. Globbing across other workspaces reads private chats from unrelated projects. Layouts move between releases, so confirm the directory exists before a skill fans out over it.
 
+Load the project root's `AGENTS.local.md` when present and not already included by the host. Claude can import it through `CLAUDE.local.md`; Codex can discover it through a configured fallback. Other harnesses read the same file. Keep one policy rather than per-harness copies.
+
 ## Subagents
 
-When a skill says `subagent_type: "yagent"` or `"comment-killer"` and the host registered the plugin's `agents/`, use that type. On a skills-only install or on Codex, spawn the general-purpose type and tell it to read the portable definition in `references/agents/` in full first. A `readonly` or `read-only` label in a skill describes the assignment; where the host has no such flag, state it in the brief. Subagents on Claude Code and Codex run on this machine, so the fan-out playbooks isolate writers with worktrees rather than remote environments. A skill that spawns N subagents in one message means N agent-tool calls in one response.
+When a skill names `yagent` or `comment-killer` and the host registered that type, use it. Otherwise use the general-purpose type and pass its portable definition in `references/agents/`. A read-only label describes the assignment; where the host has no flag, put the restriction in the brief. Local workers share this machine, so isolate their outputs. Launch requested workers through the supported route and batch them within actual host capacity.
 
-When the host exposes no agent tool, run the skill's steps sequentially in the lead and say so in the reply. A panel run as repeated passes on one agent is not independent review; the verdict names that limit.
+Use native delegation when the worker uses the current provider, an offered model, and supported settings. Use `delegate_task` when the host requires it for cross-provider work, user-specific settings, background work, or separate checkouts. The host's tool contract wins over the defaults in this table. Do not create a delegated checkout in the shell when the host owns provisioning.
+
+Follow asynchronous `next` instructions. End the turn when completion will wake it; do not poll a running delegate or create a watcher to wait for it. A new delegated review or recheck uses a fresh task when the host requires that. Fix small findings directly rather than delegating their implementation. Launch requested workers within actual capacity, preserving the requested total and coverage.
+
+If delegation is unavailable, do direct work only when independence is not required. Report a missing required reviewer or model as a gap. Repeated lead-only passes do not satisfy independent review. Use lifecycle cleanup tools only when the host actually exposes them.
+
+## Cursor-only features
+
+Automations, Bugbot, and cloud agents exist only in Cursor. On another host, when a step needs one, write one line in the reply, `Skipped on <host>: <step>. <reason>.`, and go on to the next step. Do not stop, ask, or retry. When a later step needs what the skipped step made, leave a named placeholder and name it in that line. Bugbot comments on a GitHub PR are ordinary review threads, so triage them on any host.
 
 ## Models
 
-Every role starts at `inherit-parent`, the active session's model, and `.ymode/preferences.md` at the project root overrides roles per project (see `/setup-ymode`). Model slugs belong to one host; a Cursor slug does not resolve on Claude Code or Codex, so never copy another host's defaults into the file. Panels (`arena`, `architect`, `interrogate`, `reflect`) get their signal from model diversity: spread them across the distinct models the host exposes, and when only one is reachable, vary reasoning effort where the host allows it and say in the output that diversity was reduced.
+Resolve roles in this order: explicit task choices, the current project's `.ymode/preferences.md`, then the skill's defaults. Most defaults are `inherit-parent`; a skill may specify how to choose an unconfigured panel.
+
+- `auto` and `inherit-parent` preserve the parent's model and settings. Do not reinterpret them as a diversity request.
+- Preserve named providers, models, model families, settings, reviewer counts, and rounds. A panel entry is a real requested seat, including an inherited entry.
+- Detect supported models and controls from the current host. A slug from another host is not a usable default. Do not invent slugs or change configuration to expose one.
+- If a required entry is unavailable or rejected, name the gap and continue independent work. Do not substitute the parent or claim that review gate passed. Change a required choice only under the user's authorization.
+- When defaults leave model choice open, diversity helps independent judgment. Repeated generation or coverage can use one model. Report reduced diversity without calling same-model passes a cross-model review.
+- Choose effort and speed only through supported controls. Preserve explicit settings. Unsupported controls stay unset.
+
+Use `/setup-ymode` when the user asks to configure persistent role choices. Do not create or rewrite preferences merely to resolve a failed spawn.
+
+## PR lifecycle
+
+Follow the host's required PR linking, watching, and handoff tools. When the host owns waiting, use its watch/unwatch contract instead of a CLI watcher, `/loop`, or polling. Standalone playbook watchers apply only when that host route is absent.
 
 ## Verification drivers
 
