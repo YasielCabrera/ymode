@@ -1,0 +1,4 @@
+interface:
+  display_name: "/ui-exploration"
+  short_description: "Clickable, responsive HTML mockups that look and behave like your app."
+  default_prompt: "Use $ui-exploration to propose a few designs for this screen."

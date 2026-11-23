@@ -24,6 +24,7 @@ Use additional skills when their work changes a decision or verifies the result:
 - A consequential type, API, ownership, or module-boundary decision: **architect**. Competing designs with meaningful tradeoffs: **arena**. Ordinary function edits do not require design fan-out.
 - Useful independent workstreams or an explicitly requested parallel run: **swarm**. A requested multi-model review or unresolved material design disagreement: **interrogate**.
 - Multi-step implementation with delegates: record blocking work, independent outputs, shared mutable state, and the smallest useful split before fan-out.
+- UI mockups, UI proposals, or HTML renders of a screen before code: **ui-exploration**.
 - Stateful logic: choose the data shape before implementation. Read the relevant `principle-*` skill when it affects the design, verification, or a correction. Do not load or recite the whole catalog.
 - Prose: **deslop**. Docs, readmes, RFCs, PR descriptions, and commit messages also use **technical-writing**. Agent instructions use the host's skill-authoring guidance.
 - Changed code before review: **code-cleanup** and **no-comments** when applicable. Prose-only edits need writing, link, and instruction checks, not comment-review agents or application builds.
