@@ -1,8 +1,28 @@
 # Validation
 
-Validation record for the ymode package. The latest checks ran on 2026-11-06 for the pstack v0.15.36 port and ymode v0.4.0. Earlier results below retain their original dates and scope.
+Validation record for the ymode package. The latest checks ran on 2026-12-08 for the pstack v0.15.51 port and ymode v0.6.0. Earlier results below retain their original dates and scope.
 
 ## Current port
+
+The upstream range is `cursor/plugins@2776ddd2355d6d6c8747d3964600f28daf62f049` to `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, 10 pstack commits. The local base is `244f2a801499a8e8c8ec5bcbb347ccc80847cbea`. `tools/port-pstack.ts` prepared the snapshots: 34 clean merges, 36 conflicts, 94 new files, and 24 deletions.
+
+Two new skills bring the package to 68: `reframe` and `no-prose`. `no-prose` names the host rules and skills directories through the platform guide instead of `.cursor/` paths. `statechart` gains Lean 4 proof charts, the Windows fixes, and the parent-border arrows, byte for byte.
+
+Upstream cut many skills to short texts, and this port takes the cuts. `why`, `how`, `reflect`, and `architect` are each one short file, and their `references/` folders are deleted. The Multi-phase plan, Babysit, and Opening a PR playbooks, `technical-writing`, and 14 principle skills, `principle-type-system-discipline` included, take the shorter upstream bodies. The Orchestrate playbook and `check-plan.mjs` are deleted, and program-scale work routes to `figure-it-out`. The entry skill traces code itself instead of routing to `how`, and it retires the `hardest tasks`, `how`, `why`, `reflect`, and `architect runners` model roles. The Eval playbook takes upstream's preregistration, control arms, swapped-order judging, and repeat trials.
+
+Deliberate differences from v0.15.51: commits, pushes, and PRs stay conditional on the execution policy. Opening a PR still runs only from Prepare for review when the user asked for a PR, and the shortened Multi-phase plan, Babysit, and `reflect` keep that rule. `skills/ymode/worker.md` keeps upstream's rules for started agents but replaces its "open every PR ready" and PR-body lines with the execution policy. The upstream model defaults (Opus 5.5, Fable 5.2, Gemini 4 Neon, the xhigh cap, and the budget ladder) are not ported, because every role defaults to `inherit-parent`. `deslop` does not take upstream's `unslop` cut, because it is ymode's own skill. `principle-type-system-discipline` keeps one-line rules for illegal states and exhaustive matching, because its description promises both and upstream's body has neither. The shortened Babysit defers to the host's PR watch contract before the CLI watcher. A review pass after the port removed references that only the deleted Orchestrate playbook defined (standing orders and the `/goal` row in the platform guide) and repointed the standalone `babysit` skill from step numbers and the retired `background` mode. `principle-migrate-callers-then-delete-legacy-apis`, the `tdd` guardrails, and swarm's "Set N" step keep their longer text, because upstream did not change them in this range.
+
+| Check on 2026-12-08 | Result |
+| --- | --- |
+| Source package metadata and links | 68 skill manifests, three client manifests, marketplace, local links, and prose paths pass |
+| Root suite | 26 passed, 0 failed |
+| Helper suite | 83 passed, 0 failed. The deleted check-plan test accounts for the drop from 92 |
+| Statechart suite | On Node.js 24.14 without `TLA2TOOLS` or `LEAN_SYSROOT`: 491 tests, 402 passed, 1 failed, 88 skipped. The 70 TLC runs and 18 live Lean runs skip without their toolchains. The failure is the launcher symlink test under the macOS temporary directory, the same failure recorded for the v0.15.36 port |
+| Typechecking | Root tools and tests pass `tsc --noEmit` |
+| Claude native validation | `claude plugin validate --strict .` passes |
+| Term sweep | Changed files outside the platform guide and the statechart Lean sources contain no pstack-only names, Cursor paths, or upstream model slugs |
+
+## Port to pstack v0.15.36
 
 The upstream range is `cursor/plugins@1e5c90a4b6f249917bd21fe361b3a2a7deb741b8` to `2776ddd2355d6d6c8747d3964600f28daf62f049`, 43 pstack commits. The local base is `bf79c54eeaee1298cbc0a1a84b4eb8ecae26a60d`. `tools/port-pstack.ts`, the TypeScript replacement for `tools/port-pstack.py`, prepared the snapshots. Its output for this range is byte-identical to the Python tool's under both Bun and Node.js. It selected 18 clean merges, 18 conflicts, 410 additions (406 in `statechart`), 7 upstream deletions, and `make-bot-ui`, which stays excluded. Every selected file received semantic review, including the clean merges.
 

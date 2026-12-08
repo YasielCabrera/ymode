@@ -2,8 +2,8 @@
 
 **You own the design. Plan, review, verify.** Delegate implementation. Stay in the lead.
 
-1. Ground the affected subsystem; reuse earlier grounding and use `how` for unresolved questions.
-2. Use `architect` when types, ownership, APIs, or module boundaries need a consequential design choice. Keep explicitly requested design exploration.
+1. Trace the affected subsystem; reuse earlier grounding.
+2. Use `architect` for the shape when types, ownership, APIs, or module boundaries need a consequential design choice. Keep explicitly requested design exploration.
 3. Before fan-out, record the relevant throughput decisions in the task plan:
    - **Blocking first steps.** Complete prerequisite reads or checks that determine the split before fan-out.
    - **Independent workstreams.** Disjoint files, services, or layers parallelize. Shared writes serialize.

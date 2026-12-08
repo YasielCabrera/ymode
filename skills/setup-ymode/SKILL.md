@@ -15,7 +15,7 @@ Enumerate the model slugs you can pass to a subagent through the host's agent to
 
 ### 2. Load current state
 
-The default role-to-model mapping is the shape shown in step 5 below. If `.ymode/preferences.md` already exists, read it and treat its values as the current choices. Otherwise start from those defaults. A line whose role is not in step 5, such as `how critics`, is from a retired role. Drop it.
+The default role-to-model mapping is the shape shown in step 5 below. If `.ymode/preferences.md` already exists, read it and treat its values as the current choices. Otherwise start from those defaults. A line whose role is not in step 5, such as `how critics`, `hardest tasks`, `how explorer`, `why synthesizer`, `reflect tooling`, or `architect runners`, is from a retired role. Drop it.
 
 ### 3. Map and confirm
 
@@ -42,17 +42,9 @@ bug-fix: inherit-parent
 perf-issue: inherit-parent
 hillclimb: inherit-parent
 judgment and prose: inherit-parent
-hardest tasks: inherit-parent
-how explorer: inherit-parent
-how explainer: inherit-parent
-why investigators: inherit-parent
-why synthesizer: inherit-parent
-reflect tooling: inherit-parent
-reflect judgment, divergent, synthesizer: inherit-parent
 arena runners: inherit-parent, inherit-parent, inherit-parent
 arena cross-judge pool: inherit-parent
 swarm workers: inherit-parent
-architect runners: inherit-parent, inherit-parent, inherit-parent
 interrogate reviewers: inherit-parent, inherit-parent, inherit-parent
 ```
 

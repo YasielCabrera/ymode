@@ -23,6 +23,14 @@ Prove that a job is never processed twice in the queue module, even when workers
 ```
 
 ```text
+/reframe A tool that replays a user's session to find where the UI first went wrong.
+```
+
+```text
+/no-prose skills/ and AGENTS.md. Encode what a check can enforce, then stop before the ablation and report what prose survives.
+```
+
+```text
 Implement this change and commit it locally after verification. Do not push or open a PR.
 ```
 

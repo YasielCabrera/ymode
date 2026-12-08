@@ -22,6 +22,7 @@ Start a task with `/ymode` in Cursor or Claude Code, or `$ymode` in Codex. Plugi
 | Implement, fix, or refactor a task | [ymode](../ymode/SKILL.md) |
 | Restate the goal and problem | [in-your-own-words](../in-your-own-words/SKILL.md) |
 | Rewrite a prompt deeper, not bigger, before sending it | [sharpen](../sharpen/SKILL.md) |
+| Learn the expert words for what you are building, borrowed from neighboring fields too, and rewrite the description with them | [reframe](../reframe/SKILL.md) |
 | Understand current behavior or ownership | [how](../how/SKILL.md) |
 | Investigate a design decision or a number | [why](../why/SKILL.md) |
 | Understand a subsystem plainly | [teach](../teach/SKILL.md) |
@@ -33,10 +34,11 @@ Start a task with `/ymode` in Cursor or Claude Code, or `$ymode` in Codex. Plugi
 | Review a diff or its effects elsewhere | [interrogate](../interrogate/SKILL.md) or [blast-radius](../blast-radius/SKILL.md) |
 | Vet a measured performance claim | [benchmark-checklist](../benchmark-checklist/SKILL.md) |
 | Enforce a recurring correction | [correct](../correct/SKILL.md) |
+| Audit agent-facing prose, encode enforceable rules as checks, and prune the rest by blinded ablation | [no-prose](../no-prose/SKILL.md) |
 | Clean prose or code | [deslop](../deslop/SKILL.md) or [code-cleanup](../code-cleanup/SKILL.md) |
 | Create or maintain live verification | [create-verification-skill](../create-verification-skill/SKILL.md) or [maintain-verification-skill](../maintain-verification-skill/SKILL.md) |
 | Prove a race, invariant, or other property tests rarely reach, or bring that proof back in line after the code changed | [create-formal-verification-skill](../create-formal-verification-skill/SKILL.md) or [maintain-formal-verification-skill](../maintain-formal-verification-skill/SKILL.md) |
-| Show a flow as a statechart checked by a TLA+ model, with the shortest path to each state that breaks a rule | [statechart](../statechart/SKILL.md) |
+| Show a TLA+ model or a Lean 4 proof as Mermaid charts, with the shortest path to each rule break or unproven gap | [statechart](../statechart/SKILL.md) |
 | Capture working preferences or session lessons | [automate-me](../automate-me/SKILL.md) or [reflect](../reflect/SKILL.md) |
 
 For a skill omitted from the table, inspect its installed frontmatter and route by its description. The [prompting notes](references/prompting.md) and [recipes](references/recipes.md) provide examples.

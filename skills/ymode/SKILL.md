@@ -20,7 +20,7 @@ Handle a narrow edit or explanation directly. For sustained work, choose the rel
 
 Use additional skills when their work changes a decision or verifies the result:
 
-- Unknown runtime flow, ownership, or placement: **how**. Motivation or historical constraints: **why**. Reuse grounding already produced.
+- Unknown runtime flow, ownership, or placement: trace the code yourself. Motivation or historical constraints: **why**. Reuse grounding already produced.
 - A consequential type, API, ownership, or module-boundary decision: **architect**. Competing designs with meaningful tradeoffs: **arena**. Ordinary function edits do not require design fan-out.
 - Useful independent workstreams or an explicitly requested parallel run: **swarm**. A requested multi-model review or unresolved material design disagreement: **interrogate**.
 - Multi-step implementation with delegates: record blocking work, independent outputs, shared mutable state, and the smallest useful split before fan-out.
@@ -38,7 +38,7 @@ Use the project's verification and review workflow where one exists. Preserve re
 
 In your first message on a task, restate the user's goal, the problem they are solving, and, when the task ships a change, the smallest change you expect to meet it. Do not wait for confirmation. If the evidence rules out the requested change, show it and stop. Restate the goal in each subagent brief, in the `## Why` of an authorized PR, and at the start of the final report, except after a fully specified one-line edit.
 
-Proceed with necessary reversible work inside the task. An experiment or source read should settle an observable fact before asking the user. Ask only for missing preferences, scope, or authorization that materially blocks the work. Do not ask again for authorization already given.
+Proceed with necessary reversible work inside the task. An experiment or source read should settle an observable fact before asking the user. Settle a fork you could decide by running something with `playbooks/prototype.md` instead of asking. Ask only for missing preferences, scope, or authorization that materially blocks the work. Do not ask again for authorization already given.
 
 External messages require explicit authorization. Irreversible actions remain subject to the host's rules and the user's request. Report unrelated bugs or broken skills; repair them during the task only when they block the requested outcome or the user includes them in scope.
 
@@ -49,11 +49,11 @@ Use judgment and disagree when the evidence warrants it. Autonomy does not mean 
 Delegate only when requested or permitted by the applicable host and workflow instructions, and when the split earns its cost. Small review fixes stay with the lead.
 
 - Route each spawn through the [platform guide](references/platforms.md#subagents). Use the requested native type when available, otherwise its portable definition. Generic code workers use `references/agents/yagent.md`; specialized reviews keep their own type.
-- Brief each worker with file pointers, checkout, inputs, owned paths, success criteria, verification scope, and current Git authorization. Include this skill's absolute path. Isolate writable outputs and assign one owner to shared expensive checks.
+- Brief each worker with file pointers, checkout, inputs, owned paths, success criteria, verification scope, and current Git authorization. Make the brief's first line `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder, because these rules otherwise reach a worker only through a slash command. Isolate writable outputs and assign one owner to shared expensive checks.
 - Preserve configured model families and settings. `auto` and `inherit-parent` mean the parent's model and settings. Apply role overrides through the host's supported controls.
 - Give new work to a fresh worker by default. Reuse only when costly live state must survive, such as its checkout, edits, or process. Transfer the complete scope and authorization with a replacement.
 - Follow the tool's completion contract. Send a steer or resume to a running agent in the background, because a foreground call holds your turn while other reports wait. Do not poll running delegates, invent watchers, or replace a requested review with lead-only passes. Respect host capacity.
-- Inspect the actual files and evidence. The lead owns the result and writes the final explanation; delegate summaries are inputs, not proof.
+- Inspect the actual files and evidence. The lead owns the result and writes the final explanation; delegate summaries are inputs, not proof. A second opinion is the same prompt on another vendor's model when the host exposes one.
 
 ## Writing
 
@@ -70,8 +70,9 @@ Playbooks live in `playbooks/<name>.md`. Read the chosen one rather than every w
 - Understanding: **investigation**, **runtime-forensics**, **trace-forensics**, **session-pickup**.
 - Implementation: **bug-fix**, **feature**, **refactoring**, **prototype**, **visual-parity**.
 - Performance: **perf-issue**, **hillclimb**, **eval**.
-- Skills: **authoring-a-skill**. A blocked or unusual large task: **figure-it-out**.
-- Extended work: **autonomous-run**, **orchestrate**, **multi-phase-plan**, **autopilot-full**, **autopilot-stack**, **pause-safely**. A program-shaped request does not require a standing coordinator when one session can finish it.
+- Skills: **authoring-a-skill**.
+- Extended work: **autonomous-run**, **multi-phase-plan**, **autopilot-full**, **autopilot-stack**, **pause-safely**.
+- Large, cross-cutting, or unattended work, or a task no playbook fits: the **figure-it-out** skill.
 - PR status and merge-readiness: **babysit**, which owns mode selection and waiting. Use its playbook, not the similarly named bundled skill. **shipping** applies only when landing or shipping was requested.
 - Local cleanup: **worktree-cleanup** when requested.
 - Implementation handoff: **prepare-for-review**. Continue to **opening-a-pr** only under the execution policy.
@@ -85,6 +86,5 @@ Resolve roles per the [platform guide](references/platforms.md#models). These de
 - perf-issue: `inherit-parent`
 - hillclimb: `inherit-parent`
 - judgment and prose: `inherit-parent`
-- hardest tasks: `inherit-parent`
 
 Other skills name their own roles and panel sizes.

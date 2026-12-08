@@ -19,7 +19,6 @@ The ymode skills are one tree that Cursor, Claude Code, and Codex load unchanged
 | Todo list | the built-in todo list | `TodoWrite` | `update_plan` |
 | PR and CI event subscriptions | the harness's PR and CI subscriptions | none; check live state with `gh pr view` and `gh pr checks` when a subagent reports or the user returns | none; check live state the same way |
 | Recurring wake-up | `/loop` when the task requests it | `/loop` when available and requested | Host notifications; scheduled tasks only when requested |
-| Standing objective | `/goal` | the objective in the program store's `notes.md`, plus the todolist | the objective in the program store's `notes.md`, plus the todolist |
 | Skill-authoring skill | `create-skill` (built-in) | `plugin-dev:skill-development` | `skill-creator` (bundled) |
 | CLI or TUI driver skill | `control-cli` (cursor-team-kit) | `run` | the shell; observe the real output |
 | UI driver skill | `control-ui` (cursor-team-kit) | `verify` when installed, otherwise project automation | project automation, otherwise a concrete manual check |
