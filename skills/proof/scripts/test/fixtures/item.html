@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Errand</title>
+<style>body{font:16px/1.4 system-ui,sans-serif;margin:0;background:#f5f6fa;color:#1d2030}header{background:#fff;border-bottom:1px solid #e3e5ee;padding:14px 32px;font-weight:700}main{padding:24px 32px}a.back{display:inline-block;margin-bottom:16px;color:#3b5bdb}</style>
+<header>Errands</header>
+<main><a class="back">← Back to the list</a><h1></h1></main>
+<script>
+  const p = new URLSearchParams(location.search);
+  const items = JSON.parse(sessionStorage.items ?? "[]");
+  document.querySelector("h1").textContent = (items.find((i) => String(i.id) === p.get("id")) ?? { title: "Errand " + p.get("id") }).title;
+  document.querySelector("a.back").href = "app.html" + (p.get("back") ?? "");
+</script>

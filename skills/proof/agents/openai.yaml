@@ -1,0 +1,4 @@
+interface:
+  display_name: "/proof"
+  short_description: "Annotated step-by-step video that shows finished work running, case by case."
+  default_prompt: "Use $proof to record a video that shows each case of this change working."

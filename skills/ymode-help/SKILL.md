@@ -30,6 +30,7 @@ Start a task with `/ymode` in Cursor or Claude Code, or `$ymode` in Codex. Plugi
 | Catch up on this conversation, as text and visuals or as a short video | [ketchup](../ketchup/SKILL.md) or [ketchup-video](../ketchup-video/SKILL.md) |
 | Settle types and module boundaries | [architect](../architect/SKILL.md) |
 | Propose UI designs as clickable mockups that match the app | [ui-exploration](../ui-exploration/SKILL.md) |
+| Show finished work running, case by case, in an annotated video | [proof](../proof/SKILL.md) |
 | Compare implementations or parallel research | [arena](../arena/SKILL.md) or [swarm](../swarm/SKILL.md) |
 | Review a diff or its effects elsewhere | [interrogate](../interrogate/SKILL.md) or [blast-radius](../blast-radius/SKILL.md) |
 | Vet a measured performance claim | [benchmark-checklist](../benchmark-checklist/SKILL.md) |

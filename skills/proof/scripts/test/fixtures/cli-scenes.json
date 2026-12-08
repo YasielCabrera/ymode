@@ -1,0 +1,32 @@
+{
+  "title": "errands CLI: add, list, and reject empty titles",
+  "titleCard": true,
+  "source": "the prompt",
+  "cwd": ".",
+  "env": { "ERRANDS_FILE": "/tmp/proof-e2e-errands.json" },
+  "cases": [
+    {
+      "title": "Adding an errand saves it and reports the total",
+      "status": "camera",
+      "steps": [
+        { "run": "rm -f /tmp/proof-e2e-errands.json && node errands-cli.ts list", "fast": true, "expect": { "exit": 0, "match": "no errands yet", "label": "Starts empty" } },
+        { "run": "node errands-cli.ts add Buy stamps", "expect": { "exit": 0, "match": "added \"Buy stamps\" \\(1 total\\)", "label": "Saved, 1 total" }, "highlight": [{ "match": "added \"Buy stamps\".*", "label": "Confirms the title and the new total" }] }
+      ]
+    },
+    {
+      "title": "The list shows the newest errand first",
+      "status": "camera",
+      "steps": [
+        { "run": "node errands-cli.ts add Call the plumber && node errands-cli.ts list", "expect": { "exit": 0, "match": "1\\. Call the plumber", "label": "Newest on top" }, "highlight": [{ "match": "1\\. Call the plumber", "label": "Newest first" }] }
+      ]
+    },
+    {
+      "title": "An empty title is rejected with exit code 2",
+      "status": "camera",
+      "steps": [
+        { "run": "node errands-cli.ts add; echo \"exit code: $?\"", "expect": { "match": "exit code: 2", "label": "Rejected, exit 2" }, "highlight": [{ "match": "error: give the errand a title", "label": "Says what is missing" }, { "match": "exit code: 2" }] }
+      ]
+    },
+    { "title": "Two shells adding at the same moment", "status": "none", "why": "the store has no locking yet; out of scope for this change" }
+  ]
+}

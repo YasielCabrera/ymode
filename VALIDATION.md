@@ -1,8 +1,23 @@
 # Validation
 
-Validation record for the ymode package. The latest checks ran on 2026-12-08 for the pstack v0.15.51 port and ymode v0.6.0. Earlier results below retain their original dates and scope.
+Validation record for the ymode package. The latest checks ran on 2026-12-08 for the `proof` skill in ymode v0.7.0. Earlier results below retain their original dates and scope.
 
-## Current port
+## Proof skill
+
+`proof` is new in v0.7.0 and has no upstream counterpart, which brings the package to 69 skills. It records an annotated video of finished work. The recorder draws an overlay in the page and drives the app with real input. It takes verdicts from checks, and assembles chapters, a summary card, and one still per case. The video opens on the first case; an opening title card is added only when the user asks for one (`titleCard`). It has three paths: web (Playwright), CLI (real commands in a pseudo-terminal, replayed in xterm.js), and annotate (overlays on a recording made by another tool, such as a simulator or a host recorder).
+
+| Check on 2026-12-08 | Result |
+| --- | --- |
+| Skill unit tests (`bun test test` in `skills/proof/scripts`) | 8 passed, 2 end-to-end tests skipped |
+| Skill end-to-end tests (`PROOF_E2E=1`) | 10 passed: real web and CLI recordings, every check and highlight found |
+| Linux pseudo-terminal capture | Passes in `oven/bun:1-debian` with util-linux `script` |
+| Fresh install | A Codex build ships the skill without `node_modules`. `doctor` reports what is missing, `setup` installs into the skill folder, and Chromium launches |
+| Discovery in fresh `claude -p` sessions | 10 of 10 proof prompts loaded `ymode:proof`, and 0 of 10 unrelated prompts did (each prompt ran twice) |
+| Fresh-agent runs | A web change (10 cases) and a CLI change (4 cases), with only a plain request. Both agents loaded the skill by themselves, and each delivered a checked video in about 4 and 2 minutes. The web run showed a real double-submit bug as ✗. Their notes on gaps led to clearing on `rec.type`, `fast` CLI steps, a fixed 24-frame contact sheet, and `ok` and `failedChecks` in the summary |
+| Vetra Code preview path | Overlay injected with `preview_evaluate`, real input with `preview_act`, then `annotate` added the cards and chapters |
+| Not run | A Codex or Cursor session (Codex runs a built copy that needs a reinstall), and a real iOS or Android recording |
+
+## Port to pstack v0.15.51
 
 The upstream range is `cursor/plugins@2776ddd2355d6d6c8747d3964600f28daf62f049` to `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, 10 pstack commits. The local base is `244f2a801499a8e8c8ec5bcbb347ccc80847cbea`. `tools/port-pstack.ts` prepared the snapshots: 34 clean merges, 36 conflicts, 94 new files, and 24 deletions.
 

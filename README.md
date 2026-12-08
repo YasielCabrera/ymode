@@ -5,7 +5,7 @@
 
 Ymode is a set of Agent Skills for Cursor, Claude Code, and Codex. It implements a requested change, reviews and verifies it, and hands the result back uncommitted. It commits or creates a PR only when you explicitly ask for that action.
 
-The package has 68 skills: the `ymode` entry point, 43 supporting skills, and 24 engineering principles. The workflows adapt pstack v0.15.51 through host-neutral operations. The [platform guide](skills/ymode/references/platforms.md) maps those operations to each host, and the [execution policy](skills/ymode/references/execution-policy.md) keeps commits and PRs opt-in. The local `deslop` skill remains independent of upstream `unslop`, and `ui-exploration` has no upstream counterpart.
+The package has 69 skills: the `ymode` entry point, 44 supporting skills, and 24 engineering principles. The workflows adapt pstack v0.15.51 through host-neutral operations. The [platform guide](skills/ymode/references/platforms.md) maps those operations to each host, and the [execution policy](skills/ymode/references/execution-policy.md) keeps commits and PRs opt-in. The local `deslop` skill remains independent of upstream `unslop`, and `ui-exploration` and `proof` have no upstream counterpart.
 
 ## Requirements
 
@@ -48,7 +48,7 @@ Type `/ymode` in Cursor or Claude Code, or `$ymode` in Codex, then describe the 
 | --- | --- |
 | Entry point and setup | `ymode`, `ymode-help`, `setup-ymode`, `figure-it-out`, `automate-me`, `sharpen`, `reframe`, `in-your-own-words` |
 | Design and parallel work | `architect`, `arena`, `swarm`, `ui-exploration`, `typescript-best-practices` |
-| Review and verification | `interrogate`, `blast-radius`, `tdd`, `thermo-nuclear-code-quality-review`, `create-verification-skill`, `maintain-verification-skill`, `create-formal-verification-skill`, `maintain-formal-verification-skill`, `statechart`, `benchmark-checklist`, `correct`, `no-prose` |
+| Review and verification | `interrogate`, `blast-radius`, `tdd`, `thermo-nuclear-code-quality-review`, `create-verification-skill`, `maintain-verification-skill`, `create-formal-verification-skill`, `maintain-formal-verification-skill`, `statechart`, `benchmark-checklist`, `correct`, `no-prose`, `proof` |
 | Understanding and recall | `how`, `why`, `teach`, `bro`, `recall`, `ketchup`, `ketchup-video`, `reflect`, `show-me-your-work` |
 | Pull requests and Git | `babysit`, `fix-ci`, `fix-merge-conflicts`, `get-pr-comments`, `make-pr-easy-to-review`, `what-did-i-get-done` |
 | Code and prose cleanup | `code-cleanup`, `deslop`, `no-comments`, `technical-writing` |
@@ -99,6 +99,6 @@ The tool requires explicit upstream revisions, excludes `unslop`, and writes onl
 
 ## Attribution and license
 
-Ymode adapts [pstack v0.15.51](https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack) by Lauren Tan, released under the [MIT license](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE). Its workflows, principles, playbooks, agents, and helper scripts retain ymode's host adapters and local fixes. Ymode adds deslop, ui-exploration, the local review handoff, the execution policy, the platform guide, and the installation and packaging tools. Upstream metadata for explicit invocation is adapted to this package's supported frontmatter; command descriptions and workflow routing retain that intent, while host discovery controls can differ.
+Ymode adapts [pstack v0.15.51](https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack) by Lauren Tan, released under the [MIT license](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE). Its workflows, principles, playbooks, agents, and helper scripts retain ymode's host adapters and local fixes. Ymode adds deslop, ui-exploration, proof, the local review handoff, the execution policy, the platform guide, and the installation and packaging tools. Upstream metadata for explicit invocation is adapted to this package's supported frontmatter; command descriptions and workflow routing retain that intent, while host discovery controls can differ.
 
 The root [LICENSE](LICENSE) is MIT and consolidates the copyright notices for the package and the MIT-licensed material it includes. Keep this README and the LICENSE with the package when redistributing it or substantial portions of its skills.

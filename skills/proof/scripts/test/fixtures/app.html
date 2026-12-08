@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>Errands</title>
+<style>
+  body{font:16px/1.4 system-ui,sans-serif;margin:0;background:#f5f6fa;color:#1d2030}
+  header{background:#fff;border-bottom:1px solid #e3e5ee;padding:14px 32px;font-weight:700}
+  main{padding:24px 32px;max-width:640px}
+  form{display:flex;gap:8px;align-items:flex-start}
+  label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#555;flex:1}
+  input{font:inherit;padding:8px 10px;border:1px solid #c9ccd8;border-radius:6px}
+  button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #3b5bdb;background:#3b5bdb;color:#fff;margin-top:21px}
+  .error{color:#c62828;font-size:13px;min-height:18px}
+  .filters{margin:18px 0 8px;display:flex;gap:6px}.filters a{padding:4px 10px;border-radius:999px;background:#e8eaf3;color:#333;text-decoration:none}.filters a[aria-current]{background:#1d2030;color:#fff}
+  ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  li a{display:flex;justify-content:space-between;background:#fff;border:1px solid #e3e5ee;border-radius:8px;padding:12px 14px;color:inherit;text-decoration:none}
+  .tag{font-size:12px;color:#666}
+</style>
+<header>Errands</header>
+<main>
+  <form id="add"><label>Title<input name="title" autocomplete="off"></label><button>Add</button></form>
+  <div class="error" role="alert"></div>
+  <nav class="filters"><a href="?filter=all">All</a><a href="?filter=home">Home</a><a href="?filter=work">Work</a></nav>
+  <ul></ul>
+</main>
+<script>
+  const seed = [{ id: 1, title: "Call the plumber", tag: "home" }, { id: 2, title: "Send the invoice", tag: "work" }, { id: 3, title: "Water the plants", tag: "home" }];
+  const items = JSON.parse(sessionStorage.items ?? JSON.stringify(seed));
+  const filter = new URLSearchParams(location.search).get("filter") ?? "all";
+  document.querySelector(`.filters a[href="?filter=${filter}"]`).setAttribute("aria-current", "page");
+  const list = document.querySelector("ul");
+  const render = () => {
+    list.replaceChildren(...items.filter((i) => filter === "all" || i.tag === filter).map((i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="item.html?id=${i.id}&back=${encodeURIComponent(location.search || "?filter=all")}"><span></span><span class="tag">${i.tag}</span></a>`;
+      li.querySelector("span").textContent = i.title;
+      return li;
+    }));
+  };
+  render();
+  document.getElementById("add").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = e.target.title;
+    const title = input.value.trim();
+    const error = document.querySelector(".error");
+    if (!title) { error.textContent = "Give the errand a title."; return; }
+    error.textContent = "";
+    e.target.querySelector("button").textContent = "Saving…";
+    setTimeout(() => {
+      items.unshift({ id: Date.now(), title, tag: filter === "work" ? "work" : "home" });
+      sessionStorage.items = JSON.stringify(items);
+      input.value = "";
+      e.target.querySelector("button").textContent = "Add";
+      render();
+    }, 2600);
+  });
+</script>
