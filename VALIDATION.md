@@ -1,6 +1,6 @@
 # Validation
 
-Validation record for the ymode package. The latest checks ran on 2026-12-08 for the `proof` skill in ymode v0.7.0. Earlier results below retain their original dates and scope.
+Validation record for the ymode package. The latest checks ran on 2026-12-08 for the `proof` skill in ymode v0.7.1. Earlier results below retain their original dates and scope.
 
 ## Proof skill
 
@@ -16,6 +16,14 @@ Validation record for the ymode package. The latest checks ran on 2026-12-08 for
 | Fresh-agent runs | A web change (10 cases) and a CLI change (4 cases), with only a plain request. Both agents loaded the skill by themselves, and each delivered a checked video in about 4 and 2 minutes. The web run showed a real double-submit bug as ✗. Their notes on gaps led to clearing on `rec.type`, `fast` CLI steps, a fixed 24-frame contact sheet, and `ok` and `failedChecks` in the summary |
 | Vetra Code preview path | Overlay injected with `preview_evaluate`, real input with `preview_act`, then `annotate` added the cards and chapters |
 | Not run | A Codex or Cursor session (Codex runs a built copy that needs a reinstall), and a real iOS or Android recording |
+
+In v0.7.1 the skill chooses video or Markdown for each case. A video is for cases a viewer must watch, such as a UI reacting or an interactive terminal. Timings, test results, limits, API responses, and logs go in the reply as Markdown built from real output. The T-310 proof had recorded a terminal video that only replayed benchmark numbers and test results.
+
+| Check on 2026-12-08 | Result |
+| --- | --- |
+| Package validation and tests (`bun tools/validate.ts`, `bun test`) | Valid; 26 passed, 0 failed |
+| Planning run in a fresh `claude -p` session, given the T-310 case list | Five UI cases in one video; the 200/201 limit, the speedup, and the comparison with HEAD as Markdown, with the timings in a table |
+| Not run | A full proof recorded under the new rules |
 
 ## Port to pstack v0.15.51
 

@@ -1,5 +1,7 @@
 # CLI proof
 
+Record a terminal only for cases a viewer must watch, as step 2 of the skill decides. Results that are text or numbers go in the reply as Markdown.
+
 The CLI recorder runs each command for real in a pseudo-terminal, keeps every output chunk with its time, and replays the output in a terminal drawn in the browser. It then highlights lines in the output and records the replay. Typing the command is animated; everything after it is the command's real output at its real speed. Gaps longer than 1.2 s are shortened, and the video says so on screen.
 
 ```bash
@@ -45,7 +47,7 @@ It prints the same summary as the web recorder, plus `highlightsNotFound`, which
 
 ## APIs and backends
 
-Show a service through the commands a reviewer would run: a `curl` request piped to `jq`, then a query that shows the resulting row, log line, or queue message. Highlight the fields that prove the case, and let `expect` match them. Start the service before recording, on its own port and data, and leave its startup out of the scenes.
+Show a service's results as Markdown in the reply: the command a reviewer would run, such as a `curl` request piped to `jq`, then the fields that prove the case and the resulting row, log line, or queue message. Record a terminal only when watching the exchange is the point, such as a streaming response. Then highlight the fields that prove the case, and let `expect` match them. Either way, start the service first on its own port and data, and leave its startup out of the proof.
 
 ## Limits
 

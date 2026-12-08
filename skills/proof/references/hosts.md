@@ -32,6 +32,6 @@ When the host has device tools, such as Vetra Code's `device_open` and the `agen
 
 Add proof to a pull request only when the user asks. GitHub accepts videos in a PR description only through its web editor, and the `gh` CLI cannot upload them. When asked:
 
-1. Write the PR text: one line on what the video proves, the case list with start times, and the cases not on camera with their reasons.
+1. Write the PR text: one line on what the proof shows, each video's case list with start times, the Markdown evidence, and the `tests` and `none` cases with their reasons.
 2. Give the user the `proof.mp4` path to drag into the description, where GitHub turns it into a player.
 3. Do not push videos to the repository or to another branch unless the user asks for that specifically.
