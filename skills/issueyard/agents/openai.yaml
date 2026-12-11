@@ -1,0 +1,4 @@
+interface:
+  display_name: "/issueyard"
+  short_description: "Read, plan, and work on Issueyard issues, and keep their status current."
+  default_prompt: "Use $issueyard to read this issue and plan it."

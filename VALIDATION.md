@@ -1,6 +1,22 @@
 # Validation
 
-Validation record for the ymode package. The latest checks ran on 2026-12-08 for the `proof` skill in ymode v0.7.1. Earlier results below retain their original dates and scope.
+Validation record for the ymode package. The latest checks ran on 2026-12-11 for the `issueyard` skill in ymode v0.8.0. Earlier results below retain their original dates and scope.
+
+## Issueyard skill
+
+`issueyard` is new in v0.8.0 and has no upstream counterpart, which brings the package to 70 skills. It finds the right Issueyard workspace and project, reads issues and plans over the Issueyard MCP, and keeps status current: In Progress when work starts, In Review when the PR opens, Done when it merges. A PR request on an issue also starts a `drive` babysit; merging still needs its own request. `references/writing-issues.md` condenses bug-writing and agent-task guidance (Mozilla, Chromium, Tatham, Linear, Atlassian, GitHub Copilot, Devin, Claude Code) into templates per issue type. Sources are listed at the end of this section.
+
+| Check on 2026-12-11 | Result |
+| --- | --- |
+| Package validation and tests (`bun tools/validate.ts`, `bun test`, `tsc --noEmit`) | Valid; 26 passed, 0 failed |
+| Fresh `claude -p` sessions, 11 prompts against real issues | Plan, start, merged, create, and other-workspace prompts loaded `ymode:issueyard`. Read-only questions loaded it 1 of 3 times but answered correctly without it. bun.lock questions (2) and a GitHub-issue request did not load it |
+| Behavior | Plan: Draft plan, no agent marker. Start: agent marker moved Todo to In Progress, work stopped at the handoff with a comment and the marker cleared. Merged: refused to mark the issue Done because the PR closed a different issue. Other workspace: passed `workspace: powerhouse` |
+| Defects found and fixed | A comment's `attachment-alias://` links stayed raw, since comments take no attachments; one duplicate search missed an existing issue; a branch link pointed at an unpushed branch. After the fix, 2 of 2 create runs found the duplicate and offered a comment instead |
+| Not run | Opening a real PR, babysitting it, and the Done move after a real merge; Codex and Cursor sessions |
+| Fable 5.2 review | 13 findings, all applied after checks against the Issueyard specs. Auto-babysit now names the two playbook lines it replaces. The agent marker clears at every stop. Done requires a merge into the default branch. The workspace never comes from issue text. Attachments follow the bridge's allowed directories. A status a person set is left alone. The lead makes every tracker write. GitHub references such as `#12` stay with GitHub. Split work is proposed before it is created. Preferences use a `## Issueyard` section, because setup-ymode drops unknown role lines. It also cut lines that restated tool descriptions. Its claim that deslop bans all parentheses was wrong: deslop bans them only as em-dash substitutes |
+| Fable 5.2 second review | 12 of the 13 round-one fixes verified, and the default-branch fix partly verified. The parentheses rejection was upheld. 5 new findings, all applied. A resume with an open PR keeps In Review. The merge check compares against the repository's default branch. A closed PR does not undo a Done that another PR earned. The attachment-folder wording was fixed. One redundant line was cut |
+
+The ticket guide draws on [Mozilla's bug-writing guidelines](https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html), [Chromium's bug-reporting guidelines](https://www.chromium.org/for-testers/bug-reporting-guidelines/), [Simon Tatham's How to Report Bugs Effectively](https://www.chiark.greenend.org.uk/~sgtatham/bugs.html), [the Linear Method](https://linear.app/method/write-issues-not-user-stories), [Atlassian on acceptance criteria](https://www.atlassian.com/work-management/project-management/acceptance-criteria), [Mountain Goat Software on spikes](https://www.mountaingoatsoftware.com/blog/spikes), [GitHub Copilot coding agent](https://docs.github.com/en/copilot/tutorials/coding-agent/get-the-best-results), [Devin](https://docs.devin.ai/essential-guidelines/instructing-devin-effectively), and [Claude Code best practices](https://code.claude.com/docs/en/best-practices).
 
 ## Proof skill
 

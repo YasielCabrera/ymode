@@ -26,6 +26,7 @@ Use additional skills when their work changes a decision or verifies the result:
 - Multi-step implementation with delegates: record blocking work, independent outputs, shared mutable state, and the smallest useful split before fan-out.
 - UI mockups, UI proposals, or HTML renders of a screen before code: **ui-exploration**.
 - A requested proof, evidence, or demo video that finished work runs: **proof**. Do not record one unasked.
+- An issue or ticket, an issue key such as `ABC-12`, or a plan ref such as `ABC-12/P1`: **issueyard**, unless the user names another tracker or gives a GitHub reference such as `#12`.
 - Stateful logic: choose the data shape before implementation. Read the relevant `principle-*` skill when it affects the design, verification, or a correction. Do not load or recite the whole catalog.
 - Prose: **deslop**. Docs, readmes, RFCs, PR descriptions, and commit messages also use **technical-writing**. Agent instructions use the host's skill-authoring guidance.
 - Changed code before review: **code-cleanup** and **no-comments** when applicable. Prose-only edits need writing, link, and instruction checks, not comment-review agents or application builds.
