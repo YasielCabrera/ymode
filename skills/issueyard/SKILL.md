@@ -40,7 +40,7 @@ The MCP gives attachment names and types but cannot download them. When an attac
 | Revise a plan | Apply find-and-replace `edits` with `iy_plan_update`, and resolve the comments you addressed | none |
 | UI exploration for an issue | Run [ui-exploration](../ui-exploration/SKILL.md) with the issue as the brief. Put the variants and their screenshots in a plan with `iy_plan_create`, using its `attachments` | none |
 | Create an issue | Only when the user asks | new issue in the project's default status |
-| Work on an issue or implement a plan | `iy_issue_set_agent` with `working: true`. When the result's status is not In Progress and no PR for the issue is open, set it with `iy_issue_update`. Then run the matching ymode playbook. The issue's acceptance criteria are the success criteria | In Progress |
+| Work on an issue or implement a plan | Report your session with `iy_issue_set_agent` and `working: true`, per [Your agent session](#your-agent-session). When the result's status is not In Progress and no PR for the issue is open, set it with `iy_issue_update`. Then run the matching ymode playbook. The issue's acceptance criteria are the success criteria | In Progress |
 | Open a PR for the issue | Open it through [Opening a PR](../ymode/playbooks/opening-a-pr.md) with `Fixes <KEY>` as the last line of the body. Link the PR with `iy_issue_link`, then babysit it in `drive` mode per the [Babysit playbook](../ymode/playbooks/babysit.md) | In Review |
 | The PR merged | Confirm on the forge that it merged into the default branch, for example `gh pr view <pr> --json state,mergedAt,baseRefName,mergeCommit` against `gh repo view --json defaultBranchRef`. Add a comment naming the PR and merge commit | Done |
 | The PR closed without merging | Report it | back to In Progress, unless another PR for the issue is open or already merged into the default branch |
@@ -56,8 +56,25 @@ Do not call `iy_issue_set_agent` for reading, planning, or exploration. It marks
 - Move to Done only when a PR that does the issue's work merged into the default branch and no other such PR is open or draft. A PR that only references the issue does not hold the move back.
 - Move an issue to Canceled only when the user asks.
 - A move into or out of Done or Canceled on a GitHub-linked issue returns `denied: github_closed_line`. Tell the user to make that move; do not retry.
-- Clear the agent with `working: false` whenever you stop: at the handoff, when the babysit reaches merge-ready or waits on a person, and at merge. Set it again when you resume. Work that stops without a PR also leaves the issue In Progress and gets a short comment: what was done, what remains, and the checkout or branch that holds it.
+- Finish your session with `working: false` whenever you stop: at the handoff, when the babysit reaches merge-ready or waits on a person, and at merge. Report `working: true` again when you resume. Work that stops without a PR also leaves the issue In Progress and gets a short comment: what was done, what remains, and the checkout or branch that holds it.
 - The lead makes every Issueyard write. A delegate's brief carries the issue text it needs, not the tracker steps.
+
+### Your agent session
+
+An issue lists every agent session that worked on it, each with its state, its note, and a way to reopen it. Pass the same `session` on every `iy_issue_set_agent` call, for both `working: true` and `working: false`. Use the first row that matches:
+
+| Host | `session` |
+| --- | --- |
+| Vetra Code, when `$VETRA_THREAD_ID` is set | `id`: that value. `tool`: `vetra-code`. `url`: `vetra://threads/<environmentId>/<thread id>`, with `environmentId` from `t3_environment_read` |
+| Claude Code | `id`: `$CLAUDE_CODE_SESSION_ID` |
+| Codex | `id`: `$CODEX_THREAD_ID` |
+| Another host | `id`: the session or thread id the host gives you, and the link the tool's description asks for |
+
+- Read the variables from the shell. Never invent an id. When the host gives none, leave `session` out.
+- Without `session.id`, your parallel sessions share one row, and `working: false` finishes all of them.
+- Pass a `note` on every call: what you are doing, or what you did when you finish. A `working: true` call without one erases the last note.
+- During long work, report `working: true` with a new note at each milestone and after each wait. The session shows as finished after about 90 minutes without a call that names the issue. Write the issue key the same way each time.
+- Before you start, read `agents` from `iy_issue_get`. When a session other than yours is `working`, tell the user its label, tool, and note, then continue.
 
 ## 5. Writing to Issueyard
 

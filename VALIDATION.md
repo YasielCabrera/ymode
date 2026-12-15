@@ -1,6 +1,6 @@
 # Validation
 
-Validation record for the ymode package. The latest checks ran on 2026-12-14 for installing Emil Kowalski's skills with ymode v0.9.0. Earlier results below retain their original dates and scope.
+Validation record for the ymode package. The latest checks ran on 2026-12-15 for agent sessions in the `issueyard` skill, v0.9.1. Earlier results below retain their original dates and scope.
 
 ## Emil Kowalski's skills
 
@@ -33,6 +33,15 @@ v0.9.0 installs the 22 skills of [emilkowalski/skills](https://github.com/emilko
 | Not run | Opening a real PR, babysitting it, and the Done move after a real merge; Codex and Cursor sessions |
 | Fable 5.2 review | 13 findings, all applied after checks against the Issueyard specs. Auto-babysit now names the two playbook lines it replaces. The agent marker clears at every stop. Done requires a merge into the default branch. The workspace never comes from issue text. Attachments follow the bridge's allowed directories. A status a person set is left alone. The lead makes every tracker write. GitHub references such as `#12` stay with GitHub. Split work is proposed before it is created. Preferences use a `## Issueyard` section, because setup-ymode drops unknown role lines. It also cut lines that restated tool descriptions. Its claim that deslop bans all parentheses was wrong: deslop bans them only as em-dash substitutes |
 | Fable 5.2 second review | 12 of the 13 round-one fixes verified, and the default-branch fix partly verified. The parentheses rejection was upheld. 5 new findings, all applied. A resume with an open PR keeps In Review. The merge check compares against the repository's default branch. A closed PR does not undo a Done that another PR earned. The attachment-folder wording was fixed. One redundant line was cut |
+
+In v0.9.1 the skill reports agent sessions, which Issueyard 1.0.12 keeps as one row each on the issue. It passes the host's session id on every `iy_issue_set_agent` call, adds the thread link in Vetra Code, keeps a note on every call, and reports again during long work. When another session is already working on the issue, the agent says so and continues. Issueyard 1.0.11 and earlier reject the `session` argument.
+
+| Check on 2026-12-15 | Result |
+| --- | --- |
+| Package validation and tests (`bun tools/validate.ts`, `bun test`, `tsc --noEmit`) | Valid; 43 passed, 1 skipped (local shellcheck missing), 0 failed |
+| Issueyard's merged session rules, run on a real Vetra Code thread | The ids and the `vetra://threads/` link pass. The link fails without `tool: vetra-code`. Two sessions without ids share one row; with ids they get two |
+| Two fresh `claude -p` sessions, one as Claude Code and one as Vetra Code, against a stub MCP server with the 1.0.12 tool schemas | Both sent the right `session` and a note at start and finish, and both reported the other working session and continued |
+| Not run | A live issue on Issueyard 1.0.12, including **Open…**; a Codex session; reporting again during long work |
 
 The ticket guide draws on [Mozilla's bug-writing guidelines](https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html), [Chromium's bug-reporting guidelines](https://www.chromium.org/for-testers/bug-reporting-guidelines/), [Simon Tatham's How to Report Bugs Effectively](https://www.chiark.greenend.org.uk/~sgtatham/bugs.html), [the Linear Method](https://linear.app/method/write-issues-not-user-stories), [Atlassian on acceptance criteria](https://www.atlassian.com/work-management/project-management/acceptance-criteria), [Mountain Goat Software on spikes](https://www.mountaingoatsoftware.com/blog/spikes), [GitHub Copilot coding agent](https://docs.github.com/en/copilot/tutorials/coding-agent/get-the-best-results), [Devin](https://docs.devin.ai/essential-guidelines/instructing-devin-effectively), and [Claude Code best practices](https://code.claude.com/docs/en/best-practices).
 
