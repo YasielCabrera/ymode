@@ -41,7 +41,22 @@ Before designing, name the pattern the screen uses, such as a list with a detail
 - Tabs, dialogs, menus, and toggles use their ARIA roles and states.
 - Click targets are at least 24px, or 44px for touch-first screens.
 
+### Forms and editors
+
+- Leaving with unsaved changes asks first, or the draft saves itself.
+- A field validates when it loses focus, not on the first keystroke, and its error clears as soon as the value is fixed.
+- A failed submit keeps everything the user typed.
+- Submit stays enabled until the request starts, then shows progress. When a failed submit has several errors, a summary takes focus and links each one to its field.
+- Each error sits next to its field and says how to fix the value.
+- Read-only fields look different from disabled ones, and their text can still be selected and copied.
+- Paste works in every field, including passwords and codes, and fields accept common formats, such as spaces in card numbers.
+
 ### Color
 
 - Text contrast is at least 4.5:1, or 3:1 for large text and icons, in both light and dark.
 - State is never shown by color alone. Add an icon or a word.
+
+### Generated look
+
+- Mock data looks real: names of different lengths, uneven numbers, and plausible dates, never "Jane Doe" or round placeholder totals.
+- Decoration earns its place: no glows, gradient text, a small label above every heading, or 01, 02, 03 numbering that carries no meaning.

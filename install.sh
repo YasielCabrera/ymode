@@ -4,7 +4,10 @@
 # Runs interactively from a terminal, or non-interactively with flags. Needs
 # only bash 3.2 or newer. One step, building the Codex plugin with
 # tools/build-codex.ts, needs bun or Node.js 22.18 or newer; without either,
-# Codex gets the skills linked into its skills directory instead.
+# Codex gets the skills linked into its skills directory instead. Emil
+# Kowalski's skills, pinned in upstream/emil.pin, come along: Claude Code
+# installs them as the emil@ymode plugin, and every other install links them
+# from a cache that git fetches.
 #
 #   ./install.sh                                  interactive
 #   ./install.sh --harness claude cursor codex -y  user-level, no prompts
@@ -54,8 +57,8 @@ Options:
   --dry-run          Show every command and link that would run; change nothing.
   -y, --yes          Skip confirmations (also accepts duplicate-link cleanup).
   --uninstall        Remove what an earlier run installed.
-  --data-dir DIR     Where the Codex plugin build lives
-                     (default: \${XDG_DATA_HOME:-~/.local/share}/ymode).
+  --data-dir DIR     Where the Codex plugin build and the cache of Emil's skills
+                     live (default: \${XDG_DATA_HOME:-~/.local/share}/ymode).
   -h, --help         Show this help.
 
 User-level installs:
@@ -64,6 +67,12 @@ User-level installs:
   Cursor       symlinks this checkout to ~/.cursor/plugins/local/$PLUGIN_NAME.
   Codex        builds the Codex plugin with tools/build-codex.ts into the data
                directory, registers it as a local marketplace, and installs it.
+
+Emil Kowalski's skills ($EMIL_REPO, pinned in upstream/emil.pin) install with
+ymode. Claude Code installs them as $EMIL_PLUGIN@$MARKETPLACE_NAME, a dependency of
+$PLUGIN_NAME. Cursor and Codex share links in ~/.agents/skills, and project and
+fallback installs get links next to ymode's; those links point into a cache in
+the data directory that git fetches at the pinned commit.
 
 Re-running updates an existing install. When the claude or codex CLI is not on
 PATH, or neither bun nor Node.js 22.18+ is found for the Codex build, that
@@ -169,11 +178,22 @@ if [ -z "$SCRIPT" ] || [ ! -f "$SCRIPT" ]; then
 fi
 ROOT="$(abs_dir "$(dirname "$SCRIPT")")"
 for required in skills/ymode/SKILL.md .claude-plugin/plugin.json .claude-plugin/marketplace.json \
-                .cursor-plugin/plugin.json .codex-plugin/plugin.json tools/build-codex.ts tools/shared.ts; do
+                .cursor-plugin/plugin.json .codex-plugin/plugin.json tools/build-codex.ts tools/shared.ts \
+                upstream/emil.pin; do
   [ -e "$ROOT/$required" ] || die "Not a complete ymode package: $ROOT/$required is missing"
 done
 VERSION="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/.claude-plugin/plugin.json" | head -n 1)"
 [ -n "$VERSION" ] || die "Could not read the version from $ROOT/.claude-plugin/plugin.json"
+
+EMIL_PLUGIN="emil"
+EMIL_PIN="$ROOT/upstream/emil.pin"
+EMIL_REPO="$(sed -n 's/^repo[[:space:]]\{1,\}\([A-Za-z0-9_.-]\{1,\}\/[A-Za-z0-9_.-]\{1,\}\)[[:space:]]*$/\1/p' "$EMIL_PIN" | head -n 1)"
+EMIL_SHA="$(sed -n 's/^sha[[:space:]]\{1,\}\([0-9a-f]\{40\}\)[[:space:]]*$/\1/p' "$EMIL_PIN" | head -n 1)"
+EMIL_NAMES="$(sed -n 's/^skill[[:space:]]\{1,\}\([a-z0-9-]\{1,\}\)[[:space:]]*$/\1/p' "$EMIL_PIN" | tr '\n' ' ')"
+if [ -z "$EMIL_REPO" ] || [ -z "$EMIL_SHA" ] || [ -z "${EMIL_NAMES// /}" ]; then
+  die "Could not read repo, sha, and skill lines from $EMIL_PIN"
+fi
+EMIL_SHORT="${EMIL_SHA:0:12}"
 
 # --------------------------------------------------------------- arguments --
 
@@ -223,6 +243,9 @@ if [ -n "$PROJECT" ]; then
 fi
 DATA_DIR="$(expand_tilde "$DATA_DIR")"
 [ -n "$DATA_DIR" ] || usage_error "--data-dir needs a directory"
+EMIL_CACHE="$DATA_DIR/emil"
+EMIL_SKILLS="$EMIL_CACHE/checkout/skills"
+CLAUDE_EMIL_MARKER="$DATA_DIR/claude-emil.sha"
 
 # ---------------------------------------------------------------- terminal --
 
@@ -278,6 +301,9 @@ CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 CURSOR_DIR="$HOME/.cursor"
 CURSOR_LOCAL="$CURSOR_DIR/plugins/local"
+# Codex reads ~/.agents/skills, and Cursor reads it along with ~/.codex/skills and
+# ~/.claude/skills, so one set of Emil links here serves both.
+AGENTS_SKILLS="$HOME/.agents/skills"
 
 KEYS=(claude cursor codex)
 LABELS=("Claude Code" "Cursor" "Codex")
@@ -478,26 +504,49 @@ skill_names() {
   return 0
 }
 
-# link_skills DEST [check]: link every skill into DEST with the rules of
+# Two sets of skills get linked: KIND ymode (this checkout) or emil (the cache).
+set_source() { case "$1" in ymode) printf '%s\n' "$ROOT/skills";; emil) printf '%s\n' "$EMIL_SKILLS";; esac; }
+# EMIL_NAMES holds kebab-case words (the pin read enforces it); splitting is the point.
+# shellcheck disable=SC2086
+set_names() { case "$1" in ymode) skill_names;; emil) printf '%s\n' $EMIL_NAMES;; esac; }
+
+# A dangling link is ours when its text still ends in the path we link from:
+# skills/<name> after the checkout moved, emil/checkout/skills/<name> after the
+# cache was removed.
+is_our_dangling() {
+  is_dangling "$2" || return 1
+  case "$1:$(readlink "$2")" in
+    ymode:*/skills/"$3"|ymode:*/skills/"$3"/) return 0;;
+    emil:*/emil/checkout/skills/"$3"|emil:*/emil/checkout/skills/"$3"/) return 0;;
+  esac
+  return 1
+}
+
+# link_set KIND DEST [check]: link every skill of KIND into DEST with the rules of
 # tools/install.ts: check every target first, keep links that already point
-# here, treat anything else as a conflict, create nothing on conflict, roll back
-# on failure. With a second argument it only checks.
-link_skills() {
-  local dest="$1" check="${2:-}" dest_phys name target rel pending="" created=""
+# there, treat anything else as a conflict, create nothing on conflict, roll back
+# on failure. A dangling Emil link of ours is replaced. With a third argument it
+# only checks.
+link_set() {
+  local kind="$1" dest="$2" check="${3:-}" src src_phys dest_phys name target rel pending="" stale="" created="" conflict=0
   LINKS_CREATED=0; LINKS_EXISTING=0
+  src="$(set_source "$kind")"
   if ! dest_phys="$(physical_path "$dest")"; then fail "Install parent is not a directory: $dest"; return 1; fi
   if inside "$dest_phys" "$ROOT/skills"; then fail "Install destination is inside the source skill tree: $dest"; return 1; fi
-  for name in $(skill_names); do
+  for name in $(set_names "$kind"); do
     target="$dest/$name"
-    if link_resolves_to "$target" "$ROOT/skills/$name"; then
+    if link_resolves_to "$target" "$src/$name"; then
       LINKS_EXISTING=$((LINKS_EXISTING + 1))
+    elif [ "$kind" = emil ] && is_our_dangling emil "$target" "$name"; then
+      stale="$stale $name"; pending="$pending $name"
     elif [ -L "$target" ] || [ -e "$target" ]; then
       fail "Existing skill would be replaced: $target"
-      return 1
+      conflict=1
     else
       pending="$pending $name"
     fi
   done
+  if [ "$conflict" = 1 ]; then return 1; fi
   for name in $pending; do LINKS_CREATED=$((LINKS_CREATED + 1)); done
   if [ -n "$check" ]; then return 0; fi
   if [ "$DRY_RUN" = 1 ]; then
@@ -505,8 +554,10 @@ link_skills() {
     return 0
   fi
   if [ -n "$pending" ]; then mkdir -p "$dest"; fi
+  for name in $stale; do rm -f "$dest/$name"; done
+  if ! src_phys="$(physical_path "$src")"; then fail "Not a directory: $src"; return 1; fi
   for name in $pending; do
-    rel="$(relpath "$dest_phys" "$ROOT/skills/$name")"
+    rel="$(relpath "$dest_phys" "$src_phys/$name")"
     if ! ln -s "$rel" "$dest/$name" 2>/dev/null; then
       for target in $created; do rm -f "$dest/$target"; done
       fail "Could not create the link $dest/$name"
@@ -518,24 +569,31 @@ link_skills() {
   return 0
 }
 
-# A dangling link whose text still ends in skills/<name> was ours before the checkout moved.
-is_our_dangling_skill() {
-  is_dangling "$1" || return 1
-  case "$(readlink "$1")" in */skills/"$2"|*/skills/"$2"/) return 0;; esac
-  return 1
-}
+link_skills() { link_set ymode "$@"; }
 
-# unlink_skills DEST: remove only links that point into this package.
-unlink_skills() {
-  local dest="$1" name target removed=0
+# unlink_set KIND DEST: remove only links of KIND, including dangling ones and,
+# for Emil, links to skills a newer pin dropped.
+unlink_set() {
+  local kind="$1" dest="$2" src name target removed=0
+  LINKS_REMOVED=0
   if [ ! -d "$dest" ]; then return 0; fi
-  for name in $(skill_names); do
+  src="$(set_source "$kind")"
+  for name in $(set_names "$kind"); do
     target="$dest/$name"
-    if link_resolves_to "$target" "$ROOT/skills/$name" || is_our_dangling_skill "$target" "$name"; then
+    if link_resolves_to "$target" "$src/$name" || is_our_dangling "$kind" "$target" "$name"; then
       if [ "$DRY_RUN" != 1 ]; then rm "$target"; fi
       removed=$((removed + 1))
     fi
   done
+  if [ "$kind" = emil ]; then
+    for target in "$dest"/*; do
+      case " $EMIL_NAMES " in *" ${target##*/} "*) continue;; esac
+      if is_our_dangling emil "$target" "${target##*/}"; then
+        if [ "$DRY_RUN" != 1 ]; then rm "$target"; fi
+        removed=$((removed + 1))
+      fi
+    done
+  fi
   if [ "$DRY_RUN" != 1 ] && [ "$removed" -gt 0 ]; then rmdir "$dest" 2>/dev/null || true; fi
   LINKS_REMOVED=$removed
   if [ "$DRY_RUN" = 1 ] && [ "$removed" -gt 0 ]; then note "(dry-run) would remove $removed skill link(s) from $dest"; fi
@@ -543,27 +601,221 @@ unlink_skills() {
 }
 LINKS_REMOVED=0
 
-count_our_skill_links() {
-  local dir="$1" name count=0
+unlink_skills() { unlink_set ymode "$1"; }
+
+count_links() {
+  local kind="$1" dir="$2" src name count=0
   if [ -d "$dir" ]; then
-    for name in $(skill_names); do
-      if link_resolves_to "$dir/$name" "$ROOT/skills/$name"; then count=$((count + 1)); fi
+    src="$(set_source "$kind")"
+    for name in $(set_names "$kind"); do
+      if link_resolves_to "$dir/$name" "$src/$name"; then count=$((count + 1)); fi
     done
   fi
   printf '%s\n' "$count"
 }
 
 # Never leave plugin and standalone skill links in one client (README rule).
+# Emil links in Claude Code's skills directory duplicate the emil@ymode plugin.
 clean_duplicate_skills() {
-  local dir="$1" label="$2" count
-  count="$(count_our_skill_links "$dir")"
-  [ "$count" -gt 0 ] || return 0
-  warn "$label: $count ymode skill link(s) already in $dir would duplicate the plugin's skills."
+  local dir="$1" label="$2" kinds="ymode" kind count total=0
+  [ "$dir" = "$CLAUDE_DIR/skills" ] && kinds="ymode emil"
+  for kind in $kinds; do
+    count="$(count_links "$kind" "$dir")"
+    total=$((total + count))
+  done
+  [ "$total" -gt 0 ] || return 0
+  warn "$label: $total skill link(s) this installer made in $dir would duplicate the plugin's skills."
   if confirm "Remove those links so only the plugin remains?" no; then
-    unlink_skills "$dir"
-    if [ "$DRY_RUN" != 1 ]; then ok "$label: removed $LINKS_REMOVED skill link(s) from $dir"; fi
+    count=0
+    for kind in $kinds; do
+      unlink_set "$kind" "$dir"
+      count=$((count + LINKS_REMOVED))
+    done
+    if [ "$DRY_RUN" != 1 ]; then ok "$label: removed $count skill link(s) from $dir"; fi
   else
     warn "$label: keeping them; expect duplicate skill entries."
+  fi
+  return 0
+}
+
+# ------------------------------------------------------------- emil skills --
+
+# Where a harness links Emil's skills; empty when Claude Code's plugin installs
+# them as a dependency. Cursor and Codex share one directory at user level.
+emil_dest() {
+  local i="$1"
+  if [ -n "$PROJECT" ]; then printf '%s\n' "${DEST[$i]}"; return 0; fi
+  case "${KEYS[$i]}" in
+    claude) if [ "${MODE[$i]}" = skills ]; then printf '%s\n' "${DEST[$i]}"; fi;;
+    cursor|codex) printf '%s\n' "$AGENTS_SKILLS";;
+  esac
+  return 0
+}
+
+emil_cache_needed() {
+  local i
+  for i in $(indexes); do
+    if [ "${SELECTED[$i]}" = 1 ] && [ -n "$(emil_dest "$i")" ]; then return 0; fi
+  done
+  return 1
+}
+
+# shellcheck disable=SC2086
+sorted_words() { printf '%s\n' $1 | sort | tr '\n' ' '; }
+
+# Fetch the pinned commit into the cache once. The checkout path stays the same
+# across pins, so existing links follow a new pin. YMODE_EMIL_SOURCE names a local
+# copy to use instead of the network; the tests set it.
+ensure_emil() {
+  local marker="$EMIL_CACHE/.generated-by-ymode-install" staging="$EMIL_CACHE/.staging" found d
+  if [ -e "$EMIL_CACHE" ] && [ ! -f "$marker" ]; then
+    fail "Emil's skills: $EMIL_CACHE exists but was not created by this installer (no $marker). Remove it or pass another --data-dir."
+    return 1
+  fi
+  if [ -d "$EMIL_SKILLS" ] && [ "$(cat "$EMIL_CACHE/PIN" 2>/dev/null)" = "$EMIL_SHA" ]; then
+    note "Emil's skills: cached at $EMIL_SHORT in $EMIL_CACHE"
+    return 0
+  fi
+  if [ "$DRY_RUN" = 1 ]; then
+    note "(dry-run) would fetch $EMIL_REPO at $EMIL_SHORT into $EMIL_CACHE/checkout"
+    return 0
+  fi
+  mkdir -p "$EMIL_CACHE" || return 1
+  : >"$marker"
+  rm -rf "$staging"
+  if [ -n "${YMODE_EMIL_SOURCE:-}" ]; then
+    cp -R "$YMODE_EMIL_SOURCE" "$staging" || { rm -rf "$staging"; return 1; }
+  else
+    if ! has git; then fail "Emil's skills: git is needed to fetch $EMIL_REPO"; return 1; fi
+    note "Emil's skills: fetching $EMIL_REPO at $EMIL_SHORT"
+    if ! { GIT_TERMINAL_PROMPT=0 git init -q "$staging" &&
+           GIT_TERMINAL_PROMPT=0 git -C "$staging" fetch -q --depth 1 "https://github.com/$EMIL_REPO.git" "$EMIL_SHA" &&
+           git -C "$staging" -c advice.detachedHead=false checkout -q FETCH_HEAD; } >/dev/null 2>&1; then
+      rm -rf "$staging"
+      fail "Emil's skills: could not fetch $EMIL_REPO at $EMIL_SHA"
+      return 1
+    fi
+    if [ "$(git -C "$staging" rev-parse HEAD)" != "$EMIL_SHA" ]; then
+      rm -rf "$staging"
+      fail "Emil's skills: the fetched commit is not $EMIL_SHA"
+      return 1
+    fi
+    rm -rf "$staging/.git"
+  fi
+  found=""
+  for d in "$staging"/skills/*/; do
+    if [ -f "$d/SKILL.md" ]; then d="${d%/}"; found="$found ${d##*/}"; fi
+  done
+  if [ "$(sorted_words "$found")" != "$(sorted_words "$EMIL_NAMES")" ]; then
+    rm -rf "$staging"
+    fail "Emil's skills: $EMIL_PIN lists other skills than $EMIL_REPO has at $EMIL_SHORT. Update its skill lines."
+    return 1
+  fi
+  rm -rf "$EMIL_CACHE/checkout"
+  mv "$staging" "$EMIL_CACHE/checkout" || return 1
+  printf '%s\n' "$EMIL_SHA" >"$EMIL_CACHE/PIN"
+  ok "Emil's skills: cached $EMIL_REPO at $EMIL_SHORT in $EMIL_CACHE"
+  return 0
+}
+
+# Name entries in the other directories this harness reads that would show an
+# Emil skill twice: an older copy from the skills CLI, or, for Cursor, the links
+# a Claude Code skills install made.
+warn_emil_duplicates() {
+  local i="$1" dir name dups="" dirs
+  [ -z "$PROJECT" ] || return 0
+  case "${KEYS[$i]}" in
+    claude) if [ -z "$(emil_dest "$i")" ]; then dirs="$CLAUDE_DIR/skills"; else return 0; fi;;
+    cursor) dirs="$CURSOR_DIR/skills $CODEX_DIR/skills $CLAUDE_DIR/skills";;
+    codex) dirs="$CODEX_DIR/skills";;
+  esac
+  for dir in $dirs; do
+    for name in $EMIL_NAMES; do
+      if [ -e "$dir/$name" ] || [ -L "$dir/$name" ]; then dups="$dups $dir/$name"; fi
+    done
+  done
+  if [ -n "$dups" ]; then
+    warn "${LABELS[$i]}: these entries also provide an Emil skill and will show it twice:$dups"
+  fi
+  return 0
+}
+
+install_emil_links() {
+  local i="$1" dest
+  dest="$(emil_dest "$i")"
+  if [ -n "$dest" ]; then
+    link_set emil "$dest" || return 1
+    unlink_dropped_emil "$dest"
+    if [ "$DRY_RUN" != 1 ]; then
+      ok "${LABELS[$i]}: linked $LINKS_CREATED of Emil's skills into $dest ($LINKS_EXISTING already linked)"
+    fi
+  fi
+  warn_emil_duplicates "$i"
+  return 0
+}
+
+# Remove links to skills an earlier pin had and this one dropped.
+unlink_dropped_emil() {
+  local dest="$1" target
+  [ -d "$dest" ] || return 0
+  for target in "$dest"/*; do
+    case " $EMIL_NAMES " in *" ${target##*/} "*) continue;; esac
+    if is_our_dangling emil "$target" "${target##*/}"; then run rm "$target"; fi
+  done
+  return 0
+}
+
+cursor_has_ymode() {
+  link_resolves_to "$CURSOR_LOCAL/$PLUGIN_NAME" "$ROOT" || [ "$(count_links ymode "$CURSOR_DIR/skills")" -gt 0 ]
+}
+
+codex_has_ymode() {
+  [ -f "$DATA_DIR/codex-marketplace/.generated-by-ymode-install" ] || [ "$(count_links ymode "$CODEX_DIR/skills")" -gt 0 ]
+}
+
+# Directories whose Emil links this uninstall removed, or would remove in a dry run.
+EMIL_UNLINKED=""
+
+unlink_emil_from() {
+  local label="$1" dest="$2"
+  case "$EMIL_UNLINKED" in *"|$dest|"*) return 0;; esac
+  EMIL_UNLINKED="$EMIL_UNLINKED|$dest|"
+  unlink_set emil "$dest"
+  if [ "$DRY_RUN" != 1 ] && [ "$LINKS_REMOVED" -gt 0 ]; then ok "$label: removed $LINKS_REMOVED of Emil's skill links from $dest"; fi
+  return 0
+}
+
+# Cursor and Codex share the user-level links. Keep them while the other harness
+# keeps ymode, unless this run uninstalls that harness too.
+uninstall_emil_links() {
+  local i="$1" dest other="" j
+  dest="$(emil_dest "$i")"
+  [ -n "$dest" ] || return 0
+  if [ -z "$PROJECT" ]; then
+    case "${KEYS[$i]}" in
+      cursor) j="$(index_of codex)"; if [ "${SELECTED[$j]}" != 1 ] && codex_has_ymode; then other=Codex; fi;;
+      codex) j="$(index_of cursor)"; if [ "${SELECTED[$j]}" != 1 ] && cursor_has_ymode; then other=Cursor; fi;;
+    esac
+  fi
+  if [ -n "$other" ]; then
+    note "${LABELS[$i]}: keeping Emil's skills in $dest; ymode for $other still uses them"
+    return 0
+  fi
+  unlink_emil_from "${LABELS[$i]}" "$dest"
+}
+
+emil_links_left() {
+  case "$EMIL_UNLINKED" in *"|$1|"*) printf '0\n'; return 0;; esac
+  count_links emil "$1"
+}
+
+remove_emil_cache_if_unused() {
+  [ -f "$EMIL_CACHE/.generated-by-ymode-install" ] || return 0
+  if [ "$(emil_links_left "$AGENTS_SKILLS")" -gt 0 ] || [ "$(emil_links_left "$CLAUDE_DIR/skills")" -gt 0 ]; then return 0; fi
+  run rm -rf "$EMIL_CACHE"
+  if [ "$DRY_RUN" != 1 ]; then
+    ok "Removed the cache of Emil's skills, $EMIL_CACHE"
+    note "A project install that links them needs ./install.sh --project DIR again."
   fi
   return 0
 }
@@ -592,6 +844,37 @@ claude_plugin_installed() {
   claude plugin list --json 2>/dev/null | grep "\"$PLUGIN_NAME@$MARKETPLACE_NAME\"" >/dev/null
 }
 
+claude_emil_installed() {
+  claude plugin list --json 2>/dev/null | grep "\"$EMIL_PLUGIN@$MARKETPLACE_NAME\"" >/dev/null
+}
+
+# Claude Code installs emil@ymode as ymode's dependency, at the sha in this
+# checkout's marketplace. `claude plugin update` keeps the old commit when both
+# commits declare the same version, so a changed pin reinstalls it. The marker
+# records the pin of the last install; WAS says whether emil was there before
+# this run installed or updated ymode.
+sync_claude_emil() {
+  local was="$1" id="$EMIL_PLUGIN@$MARKETPLACE_NAME"
+  if claude_emil_installed; then
+    if [ "$was" = 0 ] || [ "$(cat "$CLAUDE_EMIL_MARKER" 2>/dev/null)" = "$EMIL_SHA" ]; then
+      ok "Claude Code: $id is installed at $EMIL_SHORT"
+    else
+      run_quiet claude plugin uninstall "$id" || return 1
+      run_quiet claude plugin install "$id" || return 1
+      ok "Claude Code: reinstalled $id at $EMIL_SHORT"
+    fi
+  elif [ "$DRY_RUN" = 1 ]; then
+    note "Claude Code: $id would come with $PLUGIN_NAME as its dependency, at $EMIL_SHORT"
+  else
+    run_quiet claude plugin install "$id" || return 1
+    ok "Claude Code: installed $id at $EMIL_SHORT"
+  fi
+  if [ "$DRY_RUN" != 1 ]; then
+    mkdir -p "$DATA_DIR" && printf '%s\n' "$EMIL_SHA" >"$CLAUDE_EMIL_MARKER"
+  fi
+  return 0
+}
+
 # Prints the directory Claude Code copied the installed plugin into, or nothing.
 claude_install_path() {
   claude plugin list --json 2>/dev/null | awk -v id="$PLUGIN_NAME@$MARKETPLACE_NAME" '
@@ -613,9 +896,10 @@ claude_cache_is_stale() {
 }
 
 install_claude_plugin() {
-  local registered=0 path path_phys
+  local registered=0 path path_phys emil_was=0
   clean_duplicate_skills "$CLAUDE_DIR/skills" "Claude Code"
   if claude_marketplace_registered; then registered=1; fi
+  if [ "$registered" = 1 ] && claude_emil_installed; then emil_was=1; fi
   if [ "$registered" = 1 ]; then
     path="$(claude_marketplace_path)"
     path_phys="$(abs_dir "$path" 2>/dev/null || printf '%s' "$path")"
@@ -643,8 +927,10 @@ install_claude_plugin() {
     run_quiet claude plugin install "$PLUGIN_NAME@$MARKETPLACE_NAME" || return 1
     ok "Claude Code: installed $PLUGIN_NAME@$MARKETPLACE_NAME (version $VERSION)"
   fi
+  sync_claude_emil "$emil_was" || return 1
   NEXT="$NEXT
 - Claude Code: restart it or run /reload-plugins, then use /$PLUGIN_NAME:$PLUGIN_NAME.
+  Emil's skills appear as /$EMIL_PLUGIN:<name>, for example /$EMIL_PLUGIN:animate.
   Claude Code caches the plugin per version. After editing skills, bump \"version\" in the
   three plugin.json files and re-run this installer, or test live with:
   claude --plugin-dir \"$ROOT\""
@@ -658,6 +944,11 @@ uninstall_claude_plugin() {
   else
     note "Claude Code: plugin $PLUGIN_NAME@$MARKETPLACE_NAME is not installed"
   fi
+  if claude_emil_installed; then
+    run_quiet claude plugin uninstall "$EMIL_PLUGIN@$MARKETPLACE_NAME" || return 1
+    ok "Claude Code: uninstalled $EMIL_PLUGIN@$MARKETPLACE_NAME"
+  fi
+  if [ -f "$CLAUDE_EMIL_MARKER" ]; then run rm -f "$CLAUDE_EMIL_MARKER"; fi
   if claude_marketplace_registered; then
     run_quiet claude plugin marketplace remove "$MARKETPLACE_NAME" || return 1
     ok "Claude Code: removed marketplace $MARKETPLACE_NAME"
@@ -830,13 +1121,14 @@ perform_install() {
   local i="$1"
   if [ "${MODE[$i]}" = plugin ]; then
     case "${KEYS[$i]}" in
-      claude) install_claude_plugin;;
-      cursor) install_cursor_plugin;;
-      codex) install_codex_plugin;;
+      claude) install_claude_plugin || return 1;;
+      cursor) install_cursor_plugin || return 1;;
+      codex) install_codex_plugin || return 1;;
     esac
   else
-    install_skills_for "$i"
+    install_skills_for "$i" || return 1
   fi
+  install_emil_links "$i"
 }
 
 perform_uninstall() {
@@ -844,6 +1136,7 @@ perform_uninstall() {
   if [ -n "$PROJECT" ]; then
     unlink_skills "${DEST[$i]}"
     if [ "$DRY_RUN" != 1 ]; then ok "$label: removed $LINKS_REMOVED skill link(s) from ${DEST[$i]}"; fi
+    uninstall_emil_links "$i"
     return 0
   fi
   case "${KEYS[$i]}" in
@@ -858,6 +1151,11 @@ perform_uninstall() {
       unlink_skills "$CODEX_DIR/skills";;
   esac
   if [ "$DRY_RUN" != 1 ] && [ "$LINKS_REMOVED" -gt 0 ]; then ok "$label: removed $LINKS_REMOVED skill link(s)"; fi
+  if [ "${KEYS[$i]}" = claude ]; then
+    unlink_emil_from "$label" "$CLAUDE_DIR/skills"
+  else
+    uninstall_emil_links "$i"
+  fi
   return "$status"
 }
 
@@ -884,12 +1182,27 @@ show_plan() {
   for i in $(indexes); do
     [ "${SELECTED[$i]}" = 1 ] || continue
     printf '  %-12s %s\n' "${LABELS[$i]}" "$(describe_action "$i")"
+    printf '  %-12s %s\n' "" "$(describe_emil "$i")"
   done
   say ""
 }
 
+describe_emil() {
+  local i="$1" dest
+  dest="$(emil_dest "$i")"
+  if [ -z "$dest" ] && [ "$UNINSTALL" = 1 ]; then
+    printf "and uninstall %s, Emil Kowalski's skills" "$EMIL_PLUGIN@$MARKETPLACE_NAME"
+  elif [ -z "$dest" ]; then
+    printf "and install %s, Emil Kowalski's skills at %s, as a dependency" "$EMIL_PLUGIN@$MARKETPLACE_NAME" "$EMIL_SHORT"
+  elif [ "$UNINSTALL" = 1 ]; then
+    printf "and remove the links to Emil Kowalski's skills from %s" "$dest"
+  else
+    printf "and link Emil Kowalski's skills, %s at %s, into %s" "$EMIL_REPO" "$EMIL_SHORT" "$dest"
+  fi
+}
+
 main() {
-  local i key
+  local i key dest checked=""
   detect_os
   detect_harnesses
   banner
@@ -915,13 +1228,21 @@ main() {
   show_plan
   if [ "$UNINSTALL" = 0 ]; then
     for i in $(indexes); do
-      if [ "${SELECTED[$i]}" = 1 ] && [ "${MODE[$i]}" = skills ]; then
+      [ "${SELECTED[$i]}" = 1 ] || continue
+      if [ "${MODE[$i]}" = skills ]; then
         link_skills "${DEST[$i]}" check || FAILED=$((FAILED + 1))
       fi
+      dest="$(emil_dest "$i")"
+      case "$checked" in *"|$dest|"*) continue;; esac
+      checked="$checked|$dest|"
+      if [ -n "$dest" ]; then link_set emil "$dest" check || FAILED=$((FAILED + 1)); fi
     done
     if [ "$FAILED" -gt 0 ]; then fail "Nothing changed: resolve the conflicts above and re-run."; exit 1; fi
   fi
   if ! confirm "Proceed?" yes; then say "Nothing changed."; exit 0; fi
+  if [ "$UNINSTALL" = 0 ] && emil_cache_needed; then
+    ensure_emil || die "No harness was changed: Emil's skills could not be prepared."
+  fi
   for i in $(indexes); do
     [ "${SELECTED[$i]}" = 1 ] || continue
     say "${B}${LABELS[$i]}${N}"
@@ -931,6 +1252,7 @@ main() {
       perform_install "$i" || { FAILED=$((FAILED + 1)); fail "${LABELS[$i]}: not completed"; }
     fi
   done
+  if [ "$UNINSTALL" = 1 ] && [ -z "$PROJECT" ]; then remove_emil_cache_if_unused; fi
   say ""
   if [ "$DRY_RUN" = 1 ]; then
     say "Dry run: nothing was changed."

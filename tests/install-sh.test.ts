@@ -33,6 +33,9 @@ const SKILLS = readdirSync(join(PACKAGE, "skills"))
   .filter((name) => existsSync(join(PACKAGE, "skills", name, "SKILL.md")))
   .sort();
 const VERSION = manifestVersion(join(PACKAGE, ".codex-plugin/plugin.json"));
+const PIN = readFileSync(join(PACKAGE, "upstream/emil.pin"), "utf8");
+const EMIL_SHA = /^sha (\S+)$/m.exec(PIN)?.[1] ?? "";
+const EMIL = [...PIN.matchAll(/^skill (\S+)$/gm)].map((match) => match[1]).sort();
 // The Codex build runs under the bun that runs these tests, reached through a wrapper
 // script: nothing written into the fake bin may be a link to a real interpreter.
 const BUN = process.execPath;
@@ -50,15 +53,20 @@ case "$*" in
       echo "No marketplaces configured"
     fi;;
   "plugin list --json")
+    echo "["
     if [ -f "$S/claude-plugin" ]; then
-      printf '[\n  {\n    "id": "ymode@ymode",\n    "version": "0.1.2",\n    "scope": "user",\n    "installPath": "%s"\n  }\n]\n' "$S/claude-cache"
-    else
-      echo "[]"
-    fi;;
+      printf '  {\n    "id": "ymode@ymode",\n    "version": "0.1.2",\n    "scope": "user",\n    "installPath": "%s"\n  }\n' "$S/claude-cache"
+    fi
+    if [ -f "$S/claude-emil" ]; then
+      printf '  {\n    "id": "emil@ymode",\n    "version": "1.0.0",\n    "scope": "user",\n    "installPath": "%s"\n  }\n' "$S/emil-cache"
+    fi
+    echo "]";;
   "plugin marketplace add "*) shift 3; printf '%s' "$1" > "$S/claude-marketplace"; echo "Successfully added marketplace: ymode";;
   "plugin marketplace update ymode") echo "Successfully updated marketplace: ymode";;
   "plugin marketplace remove ymode") rm -f "$S/claude-marketplace"; echo "Successfully removed marketplace: ymode";;
-  "plugin install ymode@ymode") : > "$S/claude-plugin"; echo "Successfully installed plugin: ymode@ymode";;
+  "plugin install ymode@ymode") : > "$S/claude-plugin"; : > "$S/claude-emil"; echo "Successfully installed plugin: ymode@ymode (+ 1 dependency: emil)";;
+  "plugin install emil@ymode") : > "$S/claude-emil"; echo "Successfully installed plugin: emil@ymode";;
+  "plugin uninstall emil@ymode") rm -f "$S/claude-emil"; echo "Successfully uninstalled plugin: emil";;
   "plugin update ymode@ymode") echo "ymode is already at the latest version (0.1.2).";;
   "plugin uninstall ymode@ymode") rm -f "$S/claude-plugin"; echo "Successfully uninstalled plugin: ymode";;
   *) echo "fake claude: unexpected arguments: $*" >&2; exit 9;;
@@ -109,6 +117,9 @@ let state: string;
 let data: string;
 let marketplace: string;
 let cursorLink: string;
+let emilSource: string;
+let agentsSkills: string;
+let emilCache: string;
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), "ymode-install-sh-"));
@@ -124,7 +135,19 @@ beforeEach(() => {
   writeShim("bun", `#!/bin/sh\nexec "${BUN}" "$@"\n`);
   marketplace = join(data, "ymode/codex-marketplace");
   cursorLink = join(home, ".cursor/plugins/local/ymode");
+  agentsSkills = join(home, ".agents/skills");
+  emilCache = join(data, "ymode/emil");
+  emilSource = join(tmp, "emil-source");
+  writeEmilSource(emilSource, EMIL);
 });
+
+/** A stand-in for Emil's repository at the pin, so no test touches the network. */
+function writeEmilSource(directory: string, names: string[]): void {
+  for (const name of names) {
+    mkdirSync(join(directory, "skills", name), { recursive: true });
+    writeFileSync(join(directory, "skills", name, "SKILL.md"), `---\nname: ${name}\ndescription: test\n---\n`);
+  }
+}
 
 afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -144,6 +167,7 @@ function env(overrides: Record<string, string> = {}): Record<string, string> {
     CLAUDE_CONFIG_DIR: join(home, ".claude"),
     CODEX_HOME: join(home, ".codex"),
     FAKE_STATE: state,
+    YMODE_EMIL_SOURCE: emilSource,
     TERM: "dumb",
     LC_ALL: "C",
     ...overrides,
@@ -154,11 +178,12 @@ interface RunOptions {
   /** Expected exit status; null skips the check. */
   expected?: number | null;
   bash?: string;
+  overrides?: Record<string, string>;
 }
 
-function runScript(args: string[], { expected = 0, bash = "bash" }: RunOptions = {}) {
+function runScript(args: string[], { expected = 0, bash = "bash", overrides = {} }: RunOptions = {}) {
   const result = spawnSync(bash, [SCRIPT, ...args], {
-    env: env(),
+    env: env(overrides),
     stdio: ["ignore", "pipe", "pipe"],
     encoding: "utf8",
     timeout: 180_000,
@@ -181,7 +206,8 @@ function clearLogs(): void {
   for (const name of ["claude", "codex"]) writeFileSync(join(state, `${name}.log`), "");
 }
 
-function expectSkillLinks(directory: string): void {
+/** ymode's links, plus Emil's when the directory also holds them. */
+function expectSkillLinks(directory: string, { emil = false } = {}): void {
   for (const name of SKILLS) {
     const link = join(directory, name);
     const skill = realpathSync(join(PACKAGE, "skills", name));
@@ -189,7 +215,21 @@ function expectSkillLinks(directory: string): void {
     expect(realpathSync(link)).toBe(skill);
     expect(readlinkSync(link)).toBe(relative(realpathSync(directory), skill));
   }
-  expect(readdirSync(directory).length).toBe(SKILLS.length);
+  if (emil) expectEmilLinks(directory, SKILLS.length);
+  else expect(readdirSync(directory).length).toBe(SKILLS.length);
+}
+
+/** Every pinned Emil skill is a relative link into the cache checkout. */
+function expectEmilLinks(directory: string, others = 0): void {
+  const checkout = realpathSync(join(emilCache, "checkout/skills"));
+  for (const name of EMIL) {
+    const link = join(directory, name);
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(realpathSync(link)).toBe(join(checkout, name));
+    expect(readlinkSync(link).startsWith("/")).toBe(false);
+  }
+  expect(readdirSync(directory).length).toBe(EMIL.length + others);
+  expect(readFileSync(join(emilCache, "PIN"), "utf8").trim()).toBe(EMIL_SHA);
 }
 
 function count(haystack: string, needle: string): number {
@@ -222,7 +262,10 @@ it("user install registers every harness", () => {
   expect(manifestVersion(join(PACKAGE, ".codex-plugin/plugin.json"))).toBe(VERSION);
   expect(result.stdout).toContain("/ymode:ymode");
   expect(result.stdout).toContain("claude --plugin-dir");
+  expect(result.stdout).toContain("/emil:animate");
   expect(existsSync(join(home, ".claude/skills"))).toBe(false);
+  expectEmilLinks(agentsSkills);
+  expect(readFileSync(join(data, "ymode/claude-emil.sha"), "utf8").trim()).toBe(EMIL_SHA);
 });
 
 it("rerun updates instead of reinstalling", () => {
@@ -263,6 +306,8 @@ it("dry run changes nothing", () => {
   expect(commands("claude")).toEqual([]);
   expect(commands("codex")).toEqual([]);
   expect(result.stdout).toContain("(dry-run) $ claude plugin install ymode@ymode");
+  expect(result.stdout).toContain("emil@ymode would come with ymode as its dependency");
+  expect(result.stdout).not.toContain("claude plugin install emil@ymode");
   expect(result.stdout).toContain("nothing was changed");
 });
 
@@ -271,7 +316,7 @@ it("project scope matches the TypeScript installer", () => {
   mkdirSync(project);
   runScript(["--project", project, "--harness", "claude", "cursor", "codex", "--yes"]);
   const targets = Object.values(CLIENT_DIRS).map((directory) => join(project, directory));
-  for (const target of targets) expectSkillLinks(target);
+  for (const target of targets) expectSkillLinks(target, { emil: true });
   const report = install({ source: join(PACKAGE, "skills"), destinations: targets });
   expect(report.linksToCreate).toBe(0);
   expect(report.existingLinks).toBe(SKILLS.length * 3);
@@ -308,7 +353,14 @@ it("uninstall removes only what the installer created", () => {
   expect(lstatSync(empty).isDirectory()).toBe(true);
   expect(existsSync(cursorLink)).toBe(false);
   expect(existsSync(marketplace)).toBe(false);
-  expect(commands("claude")).toEqual(["plugin uninstall ymode@ymode", "plugin marketplace remove ymode"]);
+  expect(commands("claude")).toEqual([
+    "plugin uninstall ymode@ymode",
+    "plugin uninstall emil@ymode",
+    "plugin marketplace remove ymode",
+  ]);
+  expect(existsSync(agentsSkills)).toBe(false);
+  expect(existsSync(emilCache)).toBe(false);
+  expect(existsSync(join(data, "ymode/claude-emil.sha"))).toBe(false);
   expect(commands("codex")).toEqual(["plugin remove ymode@ymode --json", "plugin marketplace remove ymode"]);
   expect(readFileSync(join(foreign, "SKILL.md"), "utf8")).toBe("mine\n");
 });
@@ -362,9 +414,145 @@ it("falls back to skill links without a TypeScript runtime or CLI", () => {
   expect(commands("codex")).toEqual([]);
   rmSync(join(bin, "claude"));
   result = runScript(["--harness", "claude", "--yes"]);
-  expectSkillLinks(join(home, ".claude/skills"));
+  expectSkillLinks(join(home, ".claude/skills"), { emil: true });
   expect(result.stdout).toContain("claude CLI not on PATH");
   expect(result.stdout).toContain("/ymode");
+});
+
+it("Emil's skills follow the pin, fetching only when it changes", () => {
+  runScript(["--harness", "cursor", "codex", "--yes"]);
+  expectEmilLinks(agentsSkills);
+  const gone = { YMODE_EMIL_SOURCE: join(tmp, "no-such-source") };
+  let result = runScript(["--harness", "cursor", "codex", "--yes"], { overrides: gone });
+  expect(result.stdout).toContain("cached at");
+  expect(result.stdout).toContain(`(${EMIL.length} already linked)`);
+  writeFileSync(join(emilCache, "PIN"), `${"0".repeat(40)}\n`);
+  result = runScript(["--harness", "cursor", "--yes"], { expected: 1, overrides: gone });
+  expect(result.stderr).toContain("could not be prepared");
+  expect(realpathSync(join(agentsSkills, "animate"))).toBe(realpathSync(join(emilCache, "checkout/skills/animate")));
+  result = runScript(["--harness", "cursor", "--yes"]);
+  expect(result.stdout).toContain(`cached ${PIN.match(/^repo (\S+)$/m)?.[1]}`);
+  expectEmilLinks(agentsSkills);
+});
+
+it("Claude Code reinstalls emil@ymode when the pin changes", () => {
+  runScript(["--harness", "claude", "--yes"]);
+  writeFileSync(join(data, "ymode/claude-emil.sha"), `${"0".repeat(40)}\n`);
+  clearLogs();
+  runScript(["--harness", "claude", "--yes"]);
+  expect(commands("claude")).toEqual([
+    "plugin marketplace update ymode",
+    "plugin update ymode@ymode",
+    "plugin uninstall emil@ymode",
+    "plugin install emil@ymode",
+  ]);
+  expect(readFileSync(join(data, "ymode/claude-emil.sha"), "utf8").trim()).toBe(EMIL_SHA);
+  rmSync(join(state, "claude-emil"));
+  clearLogs();
+  runScript(["--harness", "claude", "--yes"]);
+  expect(commands("claude")).toEqual(["plugin marketplace update ymode", "plugin update ymode@ymode", "plugin install emil@ymode"]);
+});
+
+it("an existing copy of an Emil skill blocks the install and is kept", () => {
+  const copy = join(agentsSkills, "animate");
+  mkdirSync(copy, { recursive: true });
+  writeFileSync(join(copy, "SKILL.md"), "skills CLI copy\n");
+  const result = runScript(["--harness", "claude", "cursor", "codex", "--yes"], { expected: 1 });
+  expect(result.stderr).toContain(`Existing skill would be replaced: ${copy}`);
+  expect(result.stderr).toContain("Nothing changed");
+  expect(existsSync(cursorLink)).toBe(false);
+  expect(existsSync(emilCache)).toBe(false);
+  expect(commands("claude")).toEqual([]);
+  expect(readdirSync(agentsSkills)).toEqual(["animate"]);
+  expect(readFileSync(join(copy, "SKILL.md"), "utf8")).toBe("skills CLI copy\n");
+});
+
+it("warns about Emil skills another directory already provides", () => {
+  const copy = join(home, ".codex/skills/animate");
+  mkdirSync(copy, { recursive: true });
+  const result = runScript(["--harness", "cursor", "--yes"]);
+  expect(result.stderr).toContain("show it twice");
+  expect(result.stderr).toContain(copy);
+  expectEmilLinks(agentsSkills);
+});
+
+it("Cursor and Codex share Emil's links until both are uninstalled", () => {
+  runScript(["--harness", "cursor", "codex", "--yes"]);
+  let result = runScript(["--uninstall", "--harness", "cursor", "--yes"]);
+  expect(result.stdout).toContain("ymode for Codex still uses them");
+  expectEmilLinks(agentsSkills);
+  result = runScript(["--uninstall", "--harness", "codex", "--yes"]);
+  expect(existsSync(agentsSkills)).toBe(false);
+  expect(existsSync(emilCache)).toBe(false);
+  expect(result.stdout).toContain("--project DIR again");
+});
+
+it("a dry-run uninstall of both harnesses reports what the real one does", () => {
+  runScript(["--harness", "cursor", "codex", "--yes"]);
+  const result = runScript(["--dry-run", "--uninstall", "--harness", "cursor", "codex"]);
+  expect(result.stdout).not.toContain("still uses them");
+  expect(count(result.stdout, `would remove ${EMIL.length} skill link(s) from ${agentsSkills}`)).toBe(1);
+  expect(result.stdout).toContain(`rm -rf ${emilCache}`);
+  expectEmilLinks(agentsSkills);
+});
+
+it("a link to a skill the pin dropped is removed", () => {
+  runScript(["--harness", "cursor", "--yes"]);
+  const dropped = join(agentsSkills, "old-skill");
+  symlinkSync(relative(agentsSkills, join(emilCache, "checkout/skills/old-skill")), dropped);
+  runScript(["--harness", "cursor", "--yes"]);
+  expect(readdirSync(agentsSkills)).not.toContain("old-skill");
+  expectEmilLinks(agentsSkills);
+});
+
+it("Claude Code skill links for Emil are removed on uninstall and before a plugin install", () => {
+  const skillsDir = join(home, ".claude/skills");
+  rmSync(join(bin, "claude"));
+  runScript(["--harness", "claude", "--yes"]);
+  expectSkillLinks(skillsDir, { emil: true });
+  runScript(["--uninstall", "--harness", "claude", "--yes"]);
+  expect(existsSync(skillsDir) ? readdirSync(skillsDir) : []).toEqual([]);
+  expect(existsSync(emilCache)).toBe(false);
+  runScript(["--harness", "claude", "--yes"]);
+  writeShim("claude", CLAUDE_SHIM);
+  const result = runScript(["--harness", "claude", "--yes"]);
+  expect(result.stdout).toContain(`removed ${SKILLS.length + EMIL.length} skill link(s)`);
+  expect(existsSync(skillsDir) ? readdirSync(skillsDir) : []).toEqual([]);
+});
+
+it("Cursor warns about Emil links a Claude Code skills install made", () => {
+  rmSync(join(bin, "claude"));
+  runScript(["--harness", "claude", "--yes"]);
+  const result = runScript(["--harness", "cursor", "--yes"]);
+  expect(result.stderr).toContain("show it twice");
+  expect(result.stderr).toContain(join(home, ".claude/skills/animate"));
+});
+
+it("the Claude Code plugin warns about a copy of an Emil skill in its skills directory", () => {
+  const copy = join(home, ".claude/skills/animate");
+  mkdirSync(copy, { recursive: true });
+  const result = runScript(["--harness", "claude", "--yes"]);
+  expect(result.stderr).toContain("Claude Code: these entries also provide an Emil skill");
+  expect(result.stderr).toContain(copy);
+});
+
+it("a failed fetch changes nothing", () => {
+  writeShim("git", BROKEN_SHIM);
+  const result = runScript(["--harness", "cursor", "codex", "--yes"], { expected: 1, overrides: { YMODE_EMIL_SOURCE: "" } });
+  expect(result.stderr).toContain("could not fetch");
+  expect(result.stderr).toContain("No harness was changed");
+  expect(existsSync(cursorLink)).toBe(false);
+  expect(existsSync(agentsSkills)).toBe(false);
+  expect(existsSync(join(emilCache, "checkout"))).toBe(false);
+  expect(commands("codex")).toEqual([]);
+});
+
+it("a pin whose skill list differs from upstream fails before linking", () => {
+  rmSync(join(emilSource, "skills", EMIL[0]), { recursive: true });
+  const result = runScript(["--harness", "cursor", "--yes"], { expected: 1 });
+  expect(result.stderr).toContain("lists other skills");
+  expect(existsSync(cursorLink)).toBe(false);
+  expect(existsSync(join(emilCache, "checkout"))).toBe(false);
 });
 
 it("flag errors change nothing", () => {

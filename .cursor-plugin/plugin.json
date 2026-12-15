@@ -1,6 +1,6 @@
 {
   "name": "ymode",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Managed engineering workflows. Leave verified changes uncommitted; commits and PRs require an explicit request.",
   "author": {
     "name": "Yasiel Cabrera"

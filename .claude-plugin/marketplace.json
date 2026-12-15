@@ -10,7 +10,17 @@
     {
       "name": "ymode",
       "source": "./",
-      "description": "Managed engineering workflows. Leave verified changes uncommitted; commits and PRs require an explicit request."
+      "description": "Managed engineering workflows. Leave verified changes uncommitted; commits and PRs require an explicit request.",
+      "dependencies": ["emil"]
+    },
+    {
+      "name": "emil",
+      "source": {
+        "source": "github",
+        "repo": "emilkowalski/skills",
+        "sha": "8660acef2380863cd8a6f40febd208e4f396d0d2"
+      },
+      "description": "Emil Kowalski's UI and animation skills, pinned for ymode."
     }
   ]
 }

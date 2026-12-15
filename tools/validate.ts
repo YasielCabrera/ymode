@@ -119,7 +119,37 @@ function checkLogo(root: string, errors: string[]): void {
   }
 }
 
-function checkMarketplace(root: string, claudeManifest: unknown, errors: string[]): void {
+interface EmilPin {
+  repo: string;
+  sha: string;
+  skills: string[];
+}
+
+/** Reads upstream/emil.pin, the one place install.sh and the marketplace take Emil's skills from. */
+function readEmilPin(path: string, errors: string[]): EmilPin | undefined {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch (error) {
+    errors.push(`Missing pin file ${path}: ${errorMessage(error)}`);
+    return undefined;
+  }
+  const values = (key: string) => [...text.matchAll(new RegExp(`^${key} (\\S+)\\s*$`, "gm"))].map((match) => match[1]);
+  const [repo, ...extraRepos] = values("repo");
+  const [sha, ...extraShas] = values("sha");
+  const skills = values("skill");
+  if (!repo || extraRepos.length || !/^[\w.-]+\/[\w.-]+$/.test(repo)) errors.push(`${path} needs one repo line, owner/name`);
+  if (!sha || extraShas.length || !/^[0-9a-f]{40}$/.test(sha)) errors.push(`${path} needs one sha line, a full 40-character commit`);
+  if (!skills.length) errors.push(`${path} lists no skill lines`);
+  for (const name of skills) if (!KEBAB_CASE.test(name)) errors.push(`${path} has a skill name that is not kebab-case: ${name}`);
+  if (new Set(skills).size !== skills.length) errors.push(`${path} lists a skill twice`);
+  for (const line of text.split("\n")) {
+    if (line.trim() && !line.startsWith("#") && !/^(repo|sha|skill) \S+\s*$/.test(line)) errors.push(`${path} has an unknown line: ${line}`);
+  }
+  return repo && sha ? { repo, sha, skills } : undefined;
+}
+
+function checkMarketplace(root: string, claudeManifest: unknown, pin: EmilPin | undefined, errors: string[]): void {
   const path = join(root, ".claude-plugin/marketplace.json");
   let marketplace: unknown;
   try {
@@ -135,12 +165,45 @@ function checkMarketplace(root: string, claudeManifest: unknown, errors: string[
     errors.push(`Marketplace owner must match the plugin author: ${path}`);
   }
   const entries = field(marketplace, "plugins");
-  const entry = Array.isArray(entries) && entries.length === 1 ? entries[0] : undefined;
+  const [entry, emil] = Array.isArray(entries) && entries.length === 2 ? entries : [];
   const source = field(entry, "source");
   if (entry === undefined || field(entry, "name") !== "ymode" || (source !== "./" && source !== ".")) {
-    errors.push(`Marketplace must list exactly the ymode plugin at ./: ${path}`);
-  } else if (field(entry, "description") !== field(claudeManifest, "description")) {
-    errors.push(`Marketplace plugin description must match .claude-plugin/plugin.json: ${path}`);
+    errors.push(`Marketplace must list the ymode plugin at ./ first, then emil: ${path}`);
+  } else {
+    if (field(entry, "description") !== field(claudeManifest, "description")) {
+      errors.push(`Marketplace plugin description must match .claude-plugin/plugin.json: ${path}`);
+    }
+    const dependencies = field(entry, "dependencies");
+    if (!Array.isArray(dependencies) || dependencies.length !== 1 || dependencies[0] !== "emil") {
+      errors.push(`The ymode marketplace entry must depend on exactly ["emil"]: ${path}`);
+    }
+  }
+  if (field(claudeManifest, "dependencies") !== undefined) {
+    errors.push("Declare dependencies in the marketplace entry, not .claude-plugin/plugin.json, so claude --plugin-dir keeps working");
+  }
+  const emilSource = field(emil, "source");
+  if (
+    field(emil, "name") !== "emil" ||
+    field(emilSource, "source") !== "github" ||
+    field(emilSource, "repo") !== pin?.repo ||
+    field(emilSource, "sha") !== pin?.sha
+  ) {
+    errors.push(`The emil marketplace entry must be a github source with the repo and sha in upstream/emil.pin: ${path}`);
+  }
+}
+
+/** Every pinned Emil skill has a row in the UI guide that ymode routes from. */
+function checkUiGuide(skills: string, pin: EmilPin | undefined, errors: string[]): void {
+  const path = join(skills, "ymode/references/ui.md");
+  let guide: string;
+  try {
+    guide = readFileSync(path, "utf8");
+  } catch (error) {
+    errors.push(`Missing UI guide ${path}: ${errorMessage(error)}`);
+    return;
+  }
+  for (const name of pin?.skills ?? []) {
+    if (!guide.includes(`\`${name}\``)) errors.push(`${path} does not mention Emil's \`${name}\``);
   }
 }
 
@@ -150,13 +213,20 @@ export function validate(root: string): void {
   const names = checkSkills(skills, errors);
   const manifests = checkManifests(root, errors);
   checkLogo(root, errors);
-  checkMarketplace(root, manifests.claude, errors);
+  const pin = readEmilPin(join(root, "upstream/emil.pin"), errors);
+  for (const name of pin?.skills ?? []) {
+    if (names.includes(name)) errors.push(`Emil's \`${name}\` has the same name as a ymode skill`);
+  }
+  checkMarketplace(root, manifests.claude, pin, errors);
+  checkUiGuide(skills, pin, errors);
   if (errors.length) throw new Error(errors.join("\n"));
   validateSkillsTree(skills);
   console.log(`ok: local markdown links stay inside ${skills}`);
   validateProsePaths(skills);
   console.log(`ok: no prose in ${skills} points at a path outside it`);
-  console.log(`Validated ${names.length} skill manifests, three client manifests, and the Claude marketplace manifest`);
+  console.log(
+    `Validated ${names.length} skill manifests, three client manifests, the Claude marketplace manifest, and the pin for ${pin?.skills.length ?? 0} of Emil's skills`,
+  );
 }
 
 if (isEntryPoint(import.meta.url)) {

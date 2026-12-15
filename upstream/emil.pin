@@ -1,0 +1,27 @@
+# Emil Kowalski's skills, installed alongside ymode by install.sh and, in Claude Code,
+# as the emil@ymode plugin. Keep sha equal to the emil entry in
+# .claude-plugin/marketplace.json; tools/validate.ts checks both.
+repo emilkowalski/skills
+sha 8660acef2380863cd8a6f40febd208e4f396d0d2
+skill animate
+skill animate-expo
+skill animation-performance
+skill animation-vocabulary
+skill apple-design
+skill ask-emil
+skill ask-sonner
+skill break-ui
+skill choreograph
+skill emil-design-eng
+skill find-animation-opportunities
+skill fix-layout-shift
+skill gestures
+skill improve-animations
+skill interrupt-ui
+skill learn-taste
+skill mobile-native
+skill pick-ui-library
+skill prototype
+skill remove-animations
+skill review-animations
+skill write-swift
